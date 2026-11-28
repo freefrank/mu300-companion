@@ -66,7 +66,12 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
         contentPadding = PaddingValues(16.dp, pad.calculateTopPadding() + 8.dp, 16.dp, pad.calculateBottomPadding() + 16.dp),
         verticalArrangement = CardSpacing,
     ) {
-        if (c.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        // a slot of fixed height: the cards below must not move while the settings load (a tap would land elsewhere)
+        item {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(4.dp)) {
+                if (c.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }
         c.loadError?.let { err ->
             item {
                 SectionCard(stringResource(R.string.controls_failed), Icons.Filled.NetworkCheck) {

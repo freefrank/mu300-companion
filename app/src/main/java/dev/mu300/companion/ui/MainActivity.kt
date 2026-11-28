@@ -96,7 +96,7 @@ private fun MainScaffold(vm: MainViewModel, onDynamicChange: (Boolean) -> Unit) 
                             live.status?.cell?.let {
                                 Spacer(Modifier.width(10.dp))
                                 Text(
-                                    Fmt.ratLabel(it),
+                                    if (it.radioOn == false) stringResource(R.string.radio_off) else Fmt.ratLabel(it),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary,
                                 )

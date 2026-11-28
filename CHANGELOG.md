@@ -2,7 +2,8 @@
 
 ## 0.1.0 - 2026-11-28
 
-First version, a pre-release: built and unit-tested, not yet tried on a device.
+First version, a pre-release: unit-tested and tried on an Android 14 emulator against a simulated gateway; not
+yet tried on a real device.
 
 - Gateway detection: default-route gateways of Wi-Fi, USB and Ethernet, plus 192.168.77.1 / .78.1 / .79.1,
   fingerprinted by the MU300 panel's `home.js`.
@@ -15,3 +16,6 @@ First version, a pre-release: built and unit-tested, not yet tried on a device.
 - Password encrypted with an Android Keystore key; optional HTTPS with trust on first use.
 - GitHub Actions: tests, lint, debug and release APKs on every push; tagged releases with `SHA256SUMS`;
   release signing from repository secrets.
+
+Known issue (upstream): the panel backend's check of power values (`[a-z0-9]{1,5}`) refuses the profiles
+"Plugged in" and "On battery"; the official web panel fails the same way. The app shows the refusal.

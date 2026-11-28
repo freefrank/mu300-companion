@@ -200,7 +200,8 @@ private fun ClientsCard(s: Status) {
                 Text(c.host ?: c.ip ?: c.mac, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     listOfNotNull(
-                        c.ip, c.mac.takeIf { c.host != null || c.ip != null },
+                        // the title is the name, else the address, else the MAC: not repeated below
+                        c.ip.takeIf { c.host != null }, c.mac.takeIf { c.host != null || c.ip != null },
                         c.signal?.let { "$it dBm" }, c.rx?.let { "↓$it" }, c.tx?.let { "↑$it" }, c.connected,
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,

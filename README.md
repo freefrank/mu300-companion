@@ -84,5 +84,6 @@ sends nothing the panel's own pages would not.
 
 ## Status
 
-0.1.0, first version. Built and unit-tested (parser, rate meter, ubus client against a fake rpcd); not yet tried
-against a real device.
+0.1.0, first version (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
+languages). Not yet tried on a real device; the widget has not been seen on a launcher yet.
