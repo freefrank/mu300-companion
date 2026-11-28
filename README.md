@@ -1,0 +1,73 @@
+# MU300 Companion (Android)
+
+[简体中文](README.zh-CN.md)
+
+An Android app and home-screen widget for the [mu300-linux](https://github.com/dikeckaan/mu300-linux) project's
+**`openwrt-luci`** system: the MU300 control panel on a ZTE F50 / MU300, U30 Air or V50.
+
+## What it does
+
+* **Finds the gateway by itself.** It reads the default-route gateway of the phone's Wi-Fi, USB and Ethernet
+  networks and also tries the project's addresses (F50 `192.168.77.1`, U30 Air `.78.1`, V50 `.79.1`). A candidate counts
+  as an MU300 panel only when it serves the panel's own `home.js`, so the password is never sent to some other router.
+* **Logs in like LuCI does.** rpcd `session.login` on `/ubus`, or LuCI's form login with its `sysauth` cookie on an
+  image without `/ubus`. An expired session is renewed on its own.
+* **Live status:** download and upload rates every second (from `/proc/net/dev` through `mu300rates`, timed on the phone)
+  with a 60-second graph (also in the top bar on every tab), data used today and in the billing cycle against the cap, Wi-Fi clients (name, address,
+  signal, link rates, connected time), SoC / CPU / modem / board temperatures, the cell (5G SA/NSA or LTE, band,
+  RSRP/RSRQ/SINR, operator), WAN address, CPU and memory, battery on the U30 Air.
+* **Control:** mobile data, the hotspot, data roaming and the radio; the hotspot's name and password; CPU profile,
+  power profile and charge limit; TTL and TCP congestion control; billing day, monthly cap, warning and cut-off; the
+  LEDs; modem reset, reboot and power off. Anything else opens the full web panel. Switches that can cut the phone's
+  own link ask first.
+* **Widget** (Glance, resizable): rates, data today, clients, temperature, signal, battery. It refreshes in the
+  background every 15 minutes or more (WorkManager), at once from its refresh icon, and every 15 s while the app is open.
+  Off the gateway's network it keeps the last values and says it is offline.
+* **Light and dark** (system, light or dark; Material You colors on Android 12+), and **languages**: English,
+  简体中文, Türkçe, with a per-app language choice.
+
+## Requirements
+
+* The device runs `openwrt-luci` (the system with the MU300 control panel). Plain OpenWrt and Ubuntu (Cockpit)
+  have no `mu300dash` backend; the app says so at login.
+* Android 8.0 (API 26) or later.
+* The root password of the web interface.
+
+## Security
+
+* The password is kept only on the phone, encrypted with an AES-GCM key in the Android Keystore (the widget logs in on
+  its own, so it has to be kept).
+* The panel is plain HTTP on the device's LAN by default, so cleartext is allowed. With **Use HTTPS** the device's
+  self-signed certificate is trusted at the first login (its SHA-256 is kept) and every other certificate is refused
+  later; "Forget certificate" in Settings resets that.
+* Requests to the gateway are bound to the network whose address range holds it, so they never leave over mobile data.
+
+## Build
+
+JDK 17 or 21 and the Android SDK (platform 34, build-tools 34).
+
+```sh
+./gradlew testDebugUnitTest assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease                     # minified, signed with the debug key unless you add your own
+```
+
+On Windows the build directory goes to `%LOCALAPPDATA%\mu300-android-build` (the source tree sits in a synced folder);
+`MU300_BUILD_DIR` overrides it and CI (`CI` set) keeps the usual `build/`.
+
+## How it talks to the device
+
+| Shown | ubus call |
+|---|---|
+| Status snapshot (system, Wi-Fi, clients, temperatures, WAN, data usage summary, cell) | `mu300dash status` |
+| Live rates | `mu300rates netdev` (`/proc/net/dev`) |
+| Switches, reboot, modem reset | `mu300dash act {op, arg}` |
+| CPU / power / TTL / TCP / LEDs / data plan | `mu300dash cpu_get/cpu_set`, `power_get/power_set`, `ttl_*`, `tcp_*`, `led_*`, `traffic_*` |
+| Hotspot name and password | `uci get/set/commit wireless`, then `network reload` |
+
+The methods and their parameter checks are those of `openwrt/luci-app-mu300` in the upstream repository; the app
+sends nothing the panel's own pages would not.
+
+## Status
+
+0.1.0, first version. Built and unit-tested (parser, rate meter, ubus client against a fake rpcd); not yet tried
+against a real device.

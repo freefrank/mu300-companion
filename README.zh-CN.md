@@ -1,0 +1,65 @@
+# MU300 助手（Android）
+
+[English](README.md)
+
+为 [mu300-linux](https://github.com/dikeckaan/mu300-linux) 项目的 **`openwrt-luci`** 系统（ZTE F50 / MU300、U30 Air、V50
+上的 MU300 控制面板）做的 Android 应用和桌面 widget。
+
+## 功能
+
+* **自动找网关。** 读取手机 Wi-Fi、USB、以太网的默认网关，再试项目给各型号的地址（F50 `192.168.77.1`、U30 Air `.78.1`、
+  V50 `.79.1`）。只有能返回面板自己的 `home.js` 的地址才算 MU300 面板，密码不会发给别的路由器。
+* **和 LuCI 一样登录。** 优先用 `/ubus` 上的 rpcd `session.login`；镜像没有 `/ubus` 时改用 LuCI 表单登录和 `sysauth` cookie。
+  会话过期会自动重登。
+* **实时状态：** 每秒的上下行网速（经 `mu300rates` 读 `/proc/net/dev`，在手机上计时）和 60 秒曲线（每个页面的顶栏也显示）；今日和本计费周期流量
+  及上限；Wi-Fi 客户端（名称、地址、信号、速率、连接时长）；SoC / CPU / 调制解调器 / 主板温度；小区信息（5G SA/NSA 或
+  LTE、频段、RSRP/RSRQ/SINR、运营商）；WAN 地址、CPU 和内存；U30 Air 的电池。
+* **控制：** 移动数据、热点、数据漫游、射频开关；热点名称和密码；CPU 模式、电源模式和充电上限；TTL 和 TCP 拥塞控制；
+  计费起始日、月上限、提醒和断网；指示灯；重置调制解调器、重启、关机。其余功能可一键打开完整 Web 面板。可能断开手机
+  自身连接的操作会先确认。
+* **Widget**（Glance，可调大小）：网速、今日流量、客户端数、温度、信号、电池。后台每 15 分钟以上刷新一次（WorkManager），
+  点刷新图标立即刷新，应用打开时每 15 秒跟随更新。不在网关网络里时保留上次数据并标记离线。
+* **明亮 / 黑暗模式**（跟随系统、明亮或黑暗；Android 12+ 支持动态取色）和**多语言**：English、简体中文、Türkçe，
+  可在应用内单独选择语言。
+
+## 要求
+
+* 设备运行 `openwrt-luci`（带 MU300 控制面板的系统）。普通 OpenWrt 和 Ubuntu（Cockpit）没有 `mu300dash` 后端，
+  登录时会提示。
+* Android 8.0（API 26）及以上。
+* Web 界面的 root 密码。
+
+## 安全
+
+* 密码只存在手机上，用 Android Keystore 里的 AES-GCM 密钥加密（widget 要自己登录，所以必须保存）。
+* 面板默认在设备局域网上走明文 HTTP，所以允许明文。勾选**使用 HTTPS** 时，首次登录信任设备的自签名证书并记下 SHA-256，
+  之后换了证书会拒绝连接；在设置里"忘记证书"可重置。
+* 访问网关的请求绑定到网关所在网段的那张网络，不会走移动数据出去。
+
+## 构建
+
+需要 JDK 17 或 21 和 Android SDK（platform 34、build-tools 34）。
+
+```sh
+./gradlew testDebugUnitTest assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease                     # 已混淆，未配置签名时用 debug 密钥签名
+```
+
+在 Windows 上构建目录放在 `%LOCALAPPDATA%\mu300-android-build`（源码在同步盘里）；可用 `MU300_BUILD_DIR` 覆盖，
+CI（设置了 `CI`）仍用默认的 `build/`。
+
+## 和设备的通信
+
+| 显示内容 | ubus 调用 |
+|---|---|
+| 状态快照（系统、Wi-Fi、客户端、温度、WAN、流量摘要、小区） | `mu300dash status` |
+| 实时网速 | `mu300rates netdev`（`/proc/net/dev`） |
+| 开关、重启、重置调制解调器 | `mu300dash act {op, arg}` |
+| CPU / 电源 / TTL / TCP / 指示灯 / 流量套餐 | `mu300dash cpu_get/cpu_set`、`power_get/power_set`、`ttl_*`、`tcp_*`、`led_*`、`traffic_*` |
+| 热点名称和密码 | `uci get/set/commit wireless`，然后 `network reload` |
+
+方法和参数校验都来自上游仓库的 `openwrt/luci-app-mu300`；应用不会发送面板页面本身不会发的东西。
+
+## 状态
+
+0.1.0，第一版。已构建并通过单元测试（解析器、网速计算、对假 rpcd 的 ubus 客户端），尚未在真机上验证。

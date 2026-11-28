@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MU300 Companion</string>
+    <string name="widget_description">Live speed, data usage, clients and temperature of your MU300 gateway</string>
+
+    <!-- tabs -->
+    <string name="tab_status">Status</string>
+    <string name="tab_control">Control</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="apply">Apply</string>
+    <string name="refresh">Refresh</string>
+    <string name="off">Off</string>
+    <string name="none">None</string>
+    <string name="connected">Connected</string>
+    <string name="disconnected">Disconnected</string>
+
+    <!-- login -->
+    <string name="login_title">Connect to your gateway</string>
+    <string name="login_subtitle">MU300 control panel (OpenWrt with LuCI) on a ZTE F50, U30 Air or V50.</string>
+    <string name="detected_gateways">Gateways found</string>
+    <string name="detect">Detect</string>
+    <string name="detecting">Looking on Wi-Fi, USB and the usual addresses…</string>
+    <string name="detect_none">No gateway answered. Join the device\'s Wi-Fi or USB network, or type its address.</string>
+    <string name="kind_panel">MU300 control panel</string>
+    <string name="kind_openwrt">OpenWrt (no MU300 panel)</string>
+    <string name="kind_other">Web server</string>
+    <string name="gateway_address">Gateway address</string>
+    <string name="use_https">Use HTTPS</string>
+    <string name="use_https_hint">The device\'s own certificate is trusted at the first login and checked every time after</string>
+    <string name="username">User name</string>
+    <string name="password">Password</string>
+    <string name="login">Log in</string>
+    <string name="login_note">The password is the one of the web interface (root). It is kept on this phone only, encrypted by the Android Keystore, so the widget can refresh on its own.</string>
+
+    <!-- dashboard -->
+    <string name="showing_last">Showing the last readings</string>
+    <string name="card_speed">Speed</string>
+    <string name="download">Download</string>
+    <string name="upload">Upload</string>
+    <string name="speed_hint">Mobile data interface %1$s · %2$s connections</string>
+    <string name="card_cellular">Cellular</string>
+    <string name="network">Network</string>
+    <string name="band">Band</string>
+    <string name="operator">Operator</string>
+    <string name="mobile_data">Mobile data</string>
+    <string name="wan_uptime">Connected for</string>
+    <string name="radio_age">Radio readings are %1$d s old (the modem is busy)</string>
+    <string name="card_traffic">Data usage</string>
+    <string name="traffic_unavailable">Data usage is not available on this system.</string>
+    <string name="today">Today</string>
+    <string name="this_cycle">This billing cycle</string>
+    <string name="cap_of">%1$s of %2$s (%3$d%%)</string>
+    <string name="card_clients">Clients</string>
+    <string name="hotspot">Wi-Fi hotspot</string>
+    <string name="channel">Channel</string>
+    <string name="dhcp_leases">DHCP leases</string>
+    <string name="card_temps">Temperature</string>
+    <string name="modem">Modem</string>
+    <string name="board">Board</string>
+    <string name="hottest">Hottest</string>
+    <string name="card_battery">Battery</string>
+    <string name="level">Level</string>
+    <string name="state">State</string>
+    <string name="power">Power</string>
+    <string name="card_system">System</string>
+    <string name="memory">Memory</string>
+    <string name="uptime">Uptime</string>
+    <string name="model">Model</string>
+    <string name="hostname">Host name</string>
+    <string name="firmware">Firmware</string>
+    <string name="kernel">Kernel</string>
+    <string name="update_available">Update available: %1$s</string>
+
+    <!-- control -->
+    <string name="card_quick">Quick switches</string>
+    <string name="mobile_data_hint">Dial or hang up the data connection</string>
+    <string name="roaming">Data roaming</string>
+    <string name="roaming_held">Held back: the SIM is roaming</string>
+    <string name="radio">Radio</string>
+    <string name="radio_hint">The cellular radio (airplane mode when off)</string>
+    <string name="confirm_cut_link">This may cut your connection to the gateway or the internet for a while. Continue?</string>
+    <string name="card_hotspot">Hotspot settings</string>
+    <string name="wifi_password_new">New password</string>
+    <string name="wifi_password_hint">Leave empty to keep it (%1$s). 8 to 63 characters.</string>
+    <string name="confirm_wifi_change">Wi-Fi restarts with the new settings; reconnect this phone with them.</string>
+    <string name="card_cpu">CPU profile</string>
+    <string name="cpu_saving">Power saving</string>
+    <string name="cpu_balanced">Balanced</string>
+    <string name="cpu_performance">Performance</string>
+    <string name="cpu_hint">Sets the governor and frequency limits. It never changes the voltage; the kernel still throttles at its thermal limit.</string>
+    <string name="card_power">Power</string>
+    <string name="power_profile">Power profile</string>
+    <string name="power_auto">Automatic</string>
+    <string name="power_plugged">Plugged in</string>
+    <string name="power_battery">On battery</string>
+    <string name="power_saver">Saver</string>
+    <string name="power_active">Active now: %1$s</string>
+    <string name="charge_limit">Charge limit (%)</string>
+    <string name="card_network">Network</string>
+    <string name="ttl">TTL of mobile data</string>
+    <string name="ttl_hint">Sets the TTL of everything that leaves through mobile data. Check your operator\'s terms first.</string>
+    <string name="tcp_cc">TCP congestion control</string>
+    <string name="tcp_default">Default</string>
+    <string name="tcp_current">In use: %1$s</string>
+    <string name="card_traffic_plan">Data plan</string>
+    <string name="reset_day">Billing cycle starts on day</string>
+    <string name="monthly_cap_gb">Monthly cap (GiB, 0 = none)</string>
+    <string name="warn_at">Warn at (%)</string>
+    <string name="cut_at_cap">Turn mobile data off at the cap</string>
+    <string name="cut_at_cap_hint">It comes back when the next cycle starts</string>
+    <string name="card_leds">LEDs</string>
+    <string name="led_network">Network lamp</string>
+    <string name="led_wifi">Wi-Fi lamp</string>
+    <string name="led_battery">Battery lamp</string>
+    <string name="card_device">Device</string>
+    <string name="reboot">Reboot</string>
+    <string name="modem_reset">Reset modem</string>
+    <string name="poweroff">Power off</string>
+    <string name="confirm_poweroff">The device switches off and must be started by hand (power key or cable). Continue?</string>
+    <string name="open_web_panel">Open the full web panel</string>
+
+    <!-- settings -->
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dynamic_color">Dynamic color</string>
+    <string name="dynamic_color_hint">Colors from your wallpaper (Android 12+)</string>
+    <string name="language">Language</string>
+    <string name="lang_system">System</string>
+    <string name="refresh_app">Status every %1$d s in the app (speed every second)</string>
+    <string name="refresh_widget">Widget every %1$d min in the background</string>
+    <string name="refresh_widget_hint">Android allows 15 minutes at the least. Tap the refresh icon on the widget for a reading now; while the app is open the widget follows it.</string>
+    <string name="gateway">Gateway</string>
+    <string name="cert_pin">Certificate</string>
+    <string name="forget_cert">Forget certificate</string>
+    <string name="logout">Log out</string>
+    <string name="confirm_logout">The saved password is deleted from this phone. The widget stops refreshing until you log in again.</string>
+    <string name="about">About</string>
+    <string name="version">Version</string>
+    <string name="about_text">A companion for the mu300-linux project (github.com/dikeckaan/mu300-linux). It talks to the MU300 control panel\'s own backend (rpcd mu300dash) and changes nothing the panel itself would not.</string>
+
+    <!-- messages -->
+    <string name="msg_started">Started</string>
+    <string name="msg_applying">Applying…</string>
+    <string name="msg_done">Done</string>
+    <string name="msg_saved">Saved</string>
+    <string name="msg_cert_forgotten">Certificate forgotten: the next login trusts the one the device shows</string>
+    <string name="err_host_required">Enter the gateway\'s address</string>
+    <string name="err_wrong_password">Wrong user name or password</string>
+    <string name="err_access_denied">Access denied by the gateway</string>
+    <string name="err_not_panel">This gateway has no MU300 control panel (openwrt-luci)</string>
+    <string name="err_cert_changed">The gateway\'s certificate changed. If you expected that, forget the certificate in Settings.</string>
+    <string name="err_tls">Secure connection failed: %1$s</string>
+    <string name="err_unreachable">The gateway cannot be reached</string>
+    <string name="err_timeout">The gateway did not answer in time</string>
+    <string name="err_busy">Busy: %1$s</string>
+    <string name="err_refused">Refused: %1$s</string>
+
+    <!-- widget -->
+    <string name="widget_not_configured">Open MU300 Companion and log in</string>
+    <string name="widget_offline">offline</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_cycle">Cycle</string>
+    <string name="widget_clients">Clients</string>
+    <string name="widget_temp">Temp</string>
+    <string name="widget_battery">Battery</string>
+    <string name="widget_updated">Updated %1$s</string>
+</resources>

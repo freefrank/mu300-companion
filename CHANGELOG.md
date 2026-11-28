@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0 - 2026-11-28
+
+First version.
+
+- Gateway detection: default-route gateways of Wi-Fi, USB and Ethernet, plus 192.168.77.1 / .78.1 / .79.1,
+  fingerprinted by the MU300 panel's `home.js`.
+- Login through rpcd `session.login` on `/ubus`, with LuCI's form login as a fallback; automatic re-login.
+- Status: live rates with a graph and in the top bar of every tab, data usage and cap, Wi-Fi clients, temperatures, cell, WAN, system, battery.
+- Control: mobile data, hotspot, roaming, radio, hotspot name and password, CPU and power profiles, charge limit,
+  TTL, TCP congestion control, data plan, LEDs, modem reset, reboot, power off, link to the full web panel.
+- Home-screen widget (Glance) with background refresh, tap to refresh and an offline state.
+- Light / dark / system theme, Material You colors; English, Simplified Chinese and Turkish, per-app language.
+- Password encrypted with an Android Keystore key; optional HTTPS with trust on first use.

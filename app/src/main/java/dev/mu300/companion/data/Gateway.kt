@@ -1,0 +1,87 @@
+package dev.mu300.companion.data
+
+import android.content.Context
+import kotlinx.coroutines.delay
+import org.json.JSONObject
+
+/** A refusal from the panel's backend ({"ok":0,"error":...}); [busy] when the modem or radio is in use. */
+class ActionException(message: String, val busy: Boolean) : Exception(message)
+
+data class WifiConfig(val section: String, val ssid: String, val key: String, val encryption: String?)
+
+/**
+ * The MU300 control panel's backend (rpcd objects mu300dash and mu300rates) plus the uci bits the app edits.
+ * Method names and parameters are those of openwrt/luci-app-mu300 (rpcd/mu300dash, acl.d/luci-app-mu300.json).
+ */
+class Gateway(val creds: Credentials, private val client: UbusClient) {
+
+    suspend fun login() = client.login()
+
+    suspend fun status(): Status = Parser.status(client.call("mu300dash", "status"))
+
+    suspend fun netdev(): Map<String, Pair<Long, Long>> =
+        Parser.netdev(client.call("mu300rates", "netdev").optString("data"))
+
+    /** Two counter reads [gapMs] apart, for a background snapshot (the widget). */
+    suspend fun rateOnce(device: String?, gapMs: Long = 1500): Pair<Double, Double>? {
+        val dev = device ?: return null
+        val m = RateMeter()
+        val a = netdev()[dev] ?: return null
+        m.sample(a.first, a.second, System.currentTimeMillis())
+        delay(gapMs)
+        val b = netdev()[dev] ?: return null
+        return m.sample(b.first, b.second, System.currentTimeMillis())
+    }
+
+    /** mu300dash act: radio|wifi on/off, data up/down, roaming on/off, modem-reset, reboot, poweroff. */
+    suspend fun act(op: String, arg: String? = null): JSONObject =
+        checked(client.call("mu300dash", "act", JSONObject().put("op", op).apply { arg?.let { put("arg", it) } }))
+
+    suspend fun get(method: String): JSONObject = client.call("mu300dash", method)
+
+    suspend fun set(method: String, params: JSONObject): JSONObject = checked(client.call("mu300dash", method, params))
+
+    suspend fun wifiConfig(): WifiConfig? {
+        val values = client.call("uci", "get", JSONObject().put("config", "wireless")).optJSONObject("values")
+            ?: return null
+        val names = values.keys().asSequence().toList()
+        // the first wifi-iface in file order (.index), as dashboard-info reads it
+        val sec = names.mapNotNull { n -> values.optJSONObject(n)?.let { n to it } }
+            .filter { it.second.optString(".type") == "wifi-iface" }
+            .minByOrNull { it.second.optInt(".index", Int.MAX_VALUE) } ?: return null
+        return WifiConfig(
+            section = sec.first,
+            ssid = sec.second.optString("ssid"),
+            key = sec.second.optString("key"),
+            encryption = sec.second.str("encryption"),
+        )
+    }
+
+    /** Changes the hotspot's name and password; netifd reloads Wi-Fi after the commit. */
+    suspend fun setWifi(section: String, ssid: String, key: String) {
+        val values = JSONObject().put("ssid", ssid)
+        if (key.isNotEmpty()) values.put("key", key)
+        client.call("uci", "set", JSONObject().put("config", "wireless").put("section", section).put("values", values))
+        client.call("uci", "commit", JSONObject().put("config", "wireless"))
+        runCatching { client.call("network", "reload") }
+    }
+
+    companion object {
+        fun baseUrl(c: Credentials) = (if (c.https) "https://" else "http://") + hostPart(c.host)
+
+        private fun hostPart(h: String) = if (h.contains(':') && !h.startsWith("[")) "[$h]" else h
+
+        /** A gateway for [creds]; [onPin] receives the certificate fingerprint on a first HTTPS login. */
+        fun open(context: Context?, creds: Credentials, onPin: (String) -> Unit = {}, timeoutSec: Long = 20): Gateway {
+            val http = HttpFactory.client(context, creds.host, creds.https, creds.pin, onPin, timeoutSec)
+            return Gateway(creds, UbusClient(baseUrl(creds), http, creds.username, creds.password))
+        }
+
+        fun checked(o: JSONObject): JSONObject {
+            if (o.has("ok") && o.optInt("ok", 1) == 0) {
+                throw ActionException(o.str("error") ?: "Refused", o.optInt("busy") == 1)
+            }
+            return o
+        }
+    }
+}

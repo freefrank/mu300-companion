@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The gateway's web interface is plain HTTP on the LAN by default (uhttpd), at an address found at run time, so
+     cleartext cannot be limited to one host here. HTTPS is offered at login, pinned on first use. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
