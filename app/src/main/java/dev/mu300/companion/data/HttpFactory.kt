@@ -5,8 +5,11 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import okhttp3.OkHttpClient
+import java.net.ConnectException
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.Socket
+import javax.net.SocketFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.CertificateException
@@ -39,7 +42,8 @@ object HttpFactory {
             .readTimeout(timeoutSec, TimeUnit.SECONDS)
             .callTimeout(timeoutSec + 5, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
-        context?.let { ctx -> networkFor(ctx, host)?.let { b.socketFactory(it.socketFactory) } }
+        // resolved for every new connection: the phone may join, leave or rejoin the gateway's Wi-Fi at any time
+        context?.let { ctx -> b.socketFactory(GatewaySocketFactory(ctx.applicationContext, hostOnly(host))) }
         if (https) {
             val tm = TofuTrustManager(pin, onPin)
             val ssl = SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), SecureRandom()) }
@@ -81,6 +85,9 @@ object HttpFactory {
         return null
     }
 
+    /** "192.168.77.1:8080" -> "192.168.77.1"; an IPv6 literal is left alone. */
+    fun hostOnly(h: String): String = if (h.count { it == ':' } == 1) h.substringBefore(':') else h.removePrefix("[").removeSuffix("]")
+
     fun ipv4(host: String): Inet4Address? {
         if (!IPV4.matches(host)) return null
         return try {
@@ -88,6 +95,13 @@ object HttpFactory {
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** 10/8, 172.16/12, 192.168/16: an address that only means something on a local network. */
+    fun isPrivate(a: Inet4Address): Boolean {
+        val b0 = a.address[0].toInt() and 0xff
+        val b1 = a.address[1].toInt() and 0xff
+        return b0 == 10 || (b0 == 172 && b1 in 16..31) || (b0 == 192 && b1 == 168)
     }
 
     fun sameSubnet(a: Inet4Address, b: Inet4Address, prefix: Int): Boolean {
@@ -104,19 +118,50 @@ object HttpFactory {
     private val IPV4 = Regex("""^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$""")
 }
 
+/**
+ * Sockets on the network that holds the gateway, looked up at every connection. A private IPv4 gateway with no local
+ * network around fails at once: it would otherwise go out over mobile data, with the password in it.
+ */
+class GatewaySocketFactory(private val context: Context, private val host: String) : SocketFactory() {
+    private fun pick(): SocketFactory {
+        HttpFactory.networkFor(context, host)?.let { return it.socketFactory }
+        val ip = HttpFactory.ipv4(host)
+        if (ip != null && HttpFactory.isPrivate(ip)) throw ConnectException("No local network reaches $host")
+        return getDefault()
+    }
+
+    override fun createSocket(): Socket = pick().createSocket()
+    override fun createSocket(h: String?, port: Int): Socket = pick().createSocket(h, port)
+    override fun createSocket(h: String?, port: Int, la: InetAddress?, lp: Int): Socket = pick().createSocket(h, port, la, lp)
+    override fun createSocket(a: InetAddress?, port: Int): Socket = pick().createSocket(a, port)
+    override fun createSocket(a: InetAddress?, port: Int, la: InetAddress?, lp: Int): Socket =
+        pick().createSocket(a, port, la, lp)
+}
+
+/** Trust on first use: the first certificate seen is kept (and reported once); any other is refused after it. */
 @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")
 class TofuTrustManager(
-    private val expected: String?,
+    expected: String?,
     private val onFirstSeen: (String) -> Unit,
 ) : X509TrustManager {
+    @Volatile
+    private var pinned: String? = expected
+
     override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) =
         throw CertificateException("Client certificates are not used")
 
     override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
         val leaf = chain?.firstOrNull() ?: throw CertificateException("No certificate")
         val pin = HttpFactory.sha256(leaf.encoded)
-        if (expected == null) onFirstSeen(pin)
-        else if (!pin.equals(expected, ignoreCase = true)) throw CertificateException(CERT_CHANGED)
+        synchronized(this) {
+            val p = pinned
+            if (p == null) {
+                pinned = pin
+                onFirstSeen(pin)
+            } else if (!pin.equals(p, ignoreCase = true)) {
+                throw CertificateException(CERT_CHANGED)
+            }
+        }
     }
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()

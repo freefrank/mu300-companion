@@ -144,6 +144,11 @@ fun LoginScreen(state: LoginState, vm: MainViewModel) {
             state.error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
+            if (state.certChanged) {
+                OutlinedButton(onClick = vm::trustNewCertificate, enabled = !state.busy) {
+                    Text(stringResource(R.string.trust_new_cert))
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = vm::connect, enabled = !state.busy, modifier = Modifier.weight(1f)) {
                     if (state.busy) {

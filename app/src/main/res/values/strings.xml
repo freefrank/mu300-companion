@@ -155,7 +155,7 @@
     <string name="err_wrong_password">Wrong user name or password</string>
     <string name="err_access_denied">Access denied by the gateway</string>
     <string name="err_not_panel">This gateway has no MU300 control panel (openwrt-luci)</string>
-    <string name="err_cert_changed">The gateway\'s certificate changed. If you expected that, forget the certificate in Settings.</string>
+    <string name="err_cert_changed">The gateway\'s certificate changed. Trust the new one only if you reset or reinstalled the device.</string>
     <string name="err_tls">Secure connection failed: %1$s</string>
     <string name="err_unreachable">The gateway cannot be reached</string>
     <string name="err_timeout">The gateway did not answer in time</string>
@@ -171,4 +171,7 @@
     <string name="widget_temp">Temp</string>
     <string name="widget_battery">Battery</string>
     <string name="widget_updated">Updated %1$s</string>
+    <string name="err_no_browser">No browser to open the web panel with</string>
+    <string name="trust_new_cert">Trust the new certificate and log in</string>
+    <string name="widget_refreshing">Refreshing…</string>
 </resources>

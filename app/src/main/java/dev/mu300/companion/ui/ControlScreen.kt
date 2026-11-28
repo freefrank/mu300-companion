@@ -71,27 +71,22 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
         // ---------------------------------------------------------- quick toggles
         item {
             SectionCard(stringResource(R.string.card_quick), Icons.Filled.ToggleOn) {
-                val dataOn = s?.wan?.up == true
-                val titleData = stringResource(R.string.mobile_data)
-                SwitchRow(titleData, stringResource(R.string.mobile_data_hint), dataOn, enabled = s != null && !c.pending.contains("data")) { on ->
-                    if (on) vm.act("data", "up") else confirm = Confirm(titleData, warnCut) { vm.act("data", "down") }
+                // the requested state shows at once; the device's own state takes over when it reports it
+                fun shown(k: String) = c.optimistic[k] ?: (vm.actual(k, s) == true)
+                fun busy(k: String) = s == null || c.pending.contains(k) || c.optimistic.containsKey(k)
+                @Composable
+                fun QuickSwitch(k: String, title: String, sub: String?, cuts: Boolean) {
+                    SwitchRow(title, if (c.optimistic.containsKey(k)) stringResource(R.string.msg_applying) else sub, shown(k), enabled = !busy(k)) { on ->
+                        if (on || !cuts) vm.toggle(k, on) else confirm = Confirm(title, warnCut) { vm.toggle(k, false) }
+                    }
                 }
-                val wifiOn = s?.wifi?.up == true
-                val titleWifi = stringResource(R.string.hotspot)
-                SwitchRow(titleWifi, s?.wifi?.ssid, wifiOn, enabled = s != null && !c.pending.contains("wifi")) { on ->
-                    if (on) vm.act("wifi", "on") else confirm = Confirm(titleWifi, warnCut) { vm.act("wifi", "off") }
-                }
-                SwitchRow(
-                    stringResource(R.string.roaming),
-                    if (s?.wan?.roamingHeld == true) stringResource(R.string.roaming_held) else null,
-                    s?.wan?.roamingAllowed == true,
-                    enabled = s != null && !c.pending.contains("roaming"),
-                ) { on -> vm.act("roaming", if (on) "on" else "off") }
-                val radioOn = s?.cell?.radioOn != false
-                val titleRadio = stringResource(R.string.radio)
-                SwitchRow(titleRadio, stringResource(R.string.radio_hint), radioOn, enabled = s != null && !c.pending.contains("radio")) { on ->
-                    if (on) vm.act("radio", "on") else confirm = Confirm(titleRadio, warnCut) { vm.act("radio", "off") }
-                }
+                QuickSwitch("data", stringResource(R.string.mobile_data), stringResource(R.string.mobile_data_hint), cuts = true)
+                QuickSwitch("wifi", stringResource(R.string.hotspot), s?.wifi?.ssid, cuts = true)
+                QuickSwitch(
+                    "roaming", stringResource(R.string.roaming),
+                    if (s?.wan?.roamingHeld == true) stringResource(R.string.roaming_held) else null, cuts = false,
+                )
+                QuickSwitch("radio", stringResource(R.string.radio), stringResource(R.string.radio_hint), cuts = true)
             }
         }
 
@@ -249,7 +244,11 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
                 Spacer(Modifier.height(8.dp))
                 vm.credentials?.let { cr ->
                     FilledTonalButton(onClick = {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Gateway.baseUrl(cr) + "/cgi-bin/luci/")))
+                        try {
+                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Gateway.baseUrl(cr) + "/cgi-bin/luci/")))
+                        } catch (e: android.content.ActivityNotFoundException) {
+                            android.widget.Toast.makeText(ctx, R.string.err_no_browser, android.widget.Toast.LENGTH_LONG).show()
+                        }
                     }) {
                         androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
                         Spacer(Modifier.padding(4.dp))

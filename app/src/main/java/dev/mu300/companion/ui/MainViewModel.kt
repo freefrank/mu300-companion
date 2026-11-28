@@ -13,6 +13,7 @@ import dev.mu300.companion.data.Credentials
 import dev.mu300.companion.data.Gateway
 import dev.mu300.companion.data.GatewayDiscovery
 import dev.mu300.companion.data.NotFoundException
+import dev.mu300.companion.data.NotPanelException
 import dev.mu300.companion.data.RateMeter
 import dev.mu300.companion.data.Status
 import dev.mu300.companion.data.TofuTrustManager
@@ -26,14 +27,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.ConnectException
+import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.security.cert.CertificateException
 import javax.net.ssl.SSLException
 
 data class LoginState(
@@ -46,6 +47,8 @@ data class LoginState(
     val searched: Boolean = false,
     val busy: Boolean = false,
     val error: String? = null,
+    /** The last login failed on a changed certificate: offer to trust the new one. */
+    val certChanged: Boolean = false,
 )
 
 data class LiveState(
@@ -69,6 +72,8 @@ data class ControlState(
     val traffic: JSONObject? = null,
     val wifi: WifiConfig? = null,
     val pending: Set<String> = emptySet(),
+    /** A switch's requested state, shown until the device reports it (or [OPTIMISTIC_MS] passes). */
+    val optimistic: Map<String, Boolean> = emptyMap(),
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -87,6 +92,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val cpu = CpuMeter()
     private var lastWidgetPush = 0L
 
+    @Volatile
+    private var forceStatus = false
+
+    /** mu300rates is missing on this image: rates come from the status snapshot's counters instead. */
+    private var ratesFromStatus = false
+    private val optimisticAt = HashMap<String, Long>()
+
     init {
         prefs.credentials()?.let { c ->
             gateway = open(c)
@@ -103,7 +115,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------------------------------------------------------- login
 
-    fun editLogin(f: (LoginState) -> LoginState) = login.update { f(it).copy(error = null) }
+    fun editLogin(f: (LoginState) -> LoginState) = login.update { f(it).copy(error = null, certChanged = false) }
 
     fun discover() {
         if (login.value.discovering) return
@@ -111,7 +123,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val found = runCatching { GatewayDiscovery.discover(getApplication(), prefs.host) }.getOrDefault(emptyList())
             login.update { s ->
-                val best = found.firstOrNull { it.kind == GatewayDiscovery.Kind.MU300_PANEL } ?: found.firstOrNull()
+                // only a confirmed MU300 panel is filled in by itself; any other box needs a deliberate tap
+                val best = found.firstOrNull { it.kind == GatewayDiscovery.Kind.MU300_PANEL }
                 s.copy(
                     discovering = false,
                     searched = true,
@@ -123,16 +136,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The login failed on a changed certificate and the user accepts the new one. */
+    fun trustNewCertificate() {
+        val host = cleanHost(login.value.host)
+        if (host.isNotEmpty()) prefs.setPin(host, null)
+        login.update { it.copy(certChanged = false) }
+        connect()
+    }
+
+    private fun cleanHost(h: String) = h.trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
+
     fun connect() {
         val s = login.value
-        val host = s.host.trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
+        val host = cleanHost(s.host)
         if (host.isEmpty()) {
             login.update { it.copy(error = str(R.string.err_host_required)) }
             return
         }
-        login.update { it.copy(busy = true, error = null) }
+        val password = s.password.ifEmpty { if (host == prefs.host) prefs.password ?: "" else "" }
+        login.update { it.copy(busy = true, error = null, certChanged = false) }
         viewModelScope.launch {
-            val creds = Credentials(host, s.https, s.username.ifBlank { "root" }, s.password, prefs.pin(host))
+            val creds = Credentials(host, s.https, s.username.ifBlank { "root" }, password, prefs.pin(host))
             var seenPin: String? = null
             val gw = Gateway.open(getApplication(), creds, onPin = { seenPin = it })
             try {
@@ -141,30 +165,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 prefs.host = host
                 prefs.https = s.https
                 prefs.username = creds.username
-                prefs.password = s.password
+                prefs.password = password
                 seenPin?.let { prefs.setPin(host, it) }
                 gateway = Gateway.open(getApplication(), creds.copy(pin = prefs.pin(host)))
                 live.value = LiveState()
                 controls.value = ControlState()
                 rates.reset()
+                ratesFromStatus = false
                 login.update { it.copy(busy = false, password = "") }
                 loggedIn.value = true
                 WidgetUpdater.schedule(getApplication())
+                WidgetUpdater.refreshSoon(getApplication())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                login.update { it.copy(busy = false, error = describe(e)) }
+                login.update { it.copy(busy = false, error = describe(e), certChanged = isCertChanged(e)) }
             }
         }
     }
 
-    fun logout() {
+    /** Back to the login screen; the saved password stays unless [forget]. */
+    private fun leave(forget: Boolean) {
         stopLive()
         gateway = null
-        prefs.forget()
+        if (forget) prefs.forget()
         loggedIn.value = false
         live.value = LiveState()
         controls.value = ControlState()
+        login.update { it.copy(host = prefs.host, username = prefs.username, https = prefs.https, password = "") }
+    }
+
+    fun logout() {
+        leave(forget = true)
         viewModelScope.launch { WidgetUpdater.push(getApplication(), WidgetData(configured = false)) }
     }
 
@@ -187,55 +219,89 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         liveJob = null
     }
 
+    /** Read the status again within a second, and once more after [againMs] for actions the device runs detached. */
+    private fun refreshStatus(againMs: Long? = null) {
+        forceStatus = true
+        if (againMs != null) viewModelScope.launch {
+            delay(againMs)
+            forceStatus = true
+        }
+    }
+
     private suspend fun loop() {
         var lastStatus = 0L
         var failures = 0
         rates.reset()
-        while (viewModelScope.isActive) {
+        while (true) {
             val gw = gateway ?: return
             val now = SystemClock.elapsedRealtime()
             try {
-                if (live.value.status == null || now - lastStatus >= prefs.refreshSec * 1000L) {
+                if (forceStatus || live.value.status == null || now - lastStatus >= prefs.refreshSec * 1000L) {
+                    forceStatus = false
                     val s = gw.status()
                     lastStatus = now
                     val pct = cpu.sample(s.cpuTotal, s.cpuIdle)
                     live.update { it.copy(status = s, cpuPct = pct ?: it.cpuPct, error = null, updatedAt = System.currentTimeMillis()) }
-                }
-                val dev = live.value.status?.dataDevice
-                if (dev != null) {
-                    gw.netdev()[dev]?.let { (rx, tx) ->
-                        rates.sample(rx, tx, SystemClock.elapsedRealtime())?.let { (d, u) ->
-                            live.update {
-                                it.copy(
-                                    down = d, up = u,
-                                    downHist = (it.downHist + d.toFloat()).takeLast(HISTORY),
-                                    upHist = (it.upHist + u.toFloat()).takeLast(HISTORY),
-                                    error = null,
-                                )
-                            }
-                        }
+                    settleOptimistic(s)
+                    if (ratesFromStatus) {
+                        val rx = s.mobileRx
+                        val tx = s.mobileTx
+                        if (rx != null && tx != null) rates.sample(rx, tx, now)?.let { applyRates(it) }
                     }
                 }
+                if (!ratesFromStatus) readRates(gw)
                 failures = 0
                 maybePushWidget()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AuthException) {
                 if (e.message == UbusClient.WRONG_PASSWORD) {
-                    // the password was changed on the device: back to the login screen
-                    logout()
+                    // the password was changed on the device, or the address now belongs to another box: ask again,
+                    // keep what is saved (the widget simply shows offline)
+                    leave(forget = false)
                     login.update { it.copy(error = str(R.string.err_wrong_password)) }
                     return
                 }
                 failures++
-                live.update { it.copy(error = describe(e)) }
+                failed(e)
             } catch (e: Exception) {
                 failures++
-                rates.reset()
-                live.update { it.copy(error = describe(e)) }
+                failed(e)
             }
             delay(if (failures == 0) 1000L else (1000L shl failures.coerceAtMost(3)))
         }
+    }
+
+    private suspend fun readRates(gw: Gateway) {
+        val dev = live.value.status?.dataDevice ?: return
+        val nd = try {
+            gw.netdev()
+        } catch (e: NotFoundException) {
+            // an image without the mu300rates object: fall back to the snapshot's counters, every status read
+            ratesFromStatus = true
+            rates.reset()
+            return
+        }
+        val (rx, tx) = nd[dev] ?: return
+        rates.sample(rx, tx, SystemClock.elapsedRealtime())?.let { applyRates(it) }
+    }
+
+    private fun applyRates(r: Pair<Double, Double>) {
+        val (d, u) = r
+        live.update {
+            it.copy(
+                down = d, up = u,
+                downHist = (it.downHist + d.toFloat()).takeLast(HISTORY),
+                upHist = (it.upHist + u.toFloat()).takeLast(HISTORY),
+                error = null,
+            )
+        }
+    }
+
+    private fun failed(e: Exception) {
+        rates.reset()
+        // a rate from before the failure is not live any more
+        live.update { it.copy(error = describe(e), down = null, up = null) }
     }
 
     private suspend fun maybePushWidget() {
@@ -246,6 +312,46 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lastWidgetPush = now
         runCatching {
             WidgetUpdater.push(getApplication(), WidgetData.from(s, if (l.down != null && l.up != null) l.down to l.up else null))
+        }
+    }
+
+    // ------------------------------------------------- switches (optimistic)
+
+    /** The device's own state of a switch. */
+    fun actual(key: String, s: Status?): Boolean? = when (key) {
+        "data" -> s?.wan?.up
+        "wifi" -> s?.wifi?.up
+        "roaming" -> s?.wan?.roamingAllowed
+        "radio" -> s?.cell?.radioOn ?: s?.let { true }
+        else -> null
+    }
+
+    private fun settleOptimistic(s: Status) {
+        val now = SystemClock.elapsedRealtime()
+        controls.update { c ->
+            val keep = c.optimistic.filter { (k, v) ->
+                actual(k, s) != v && now - (optimisticAt[k] ?: 0) < OPTIMISTIC_MS
+            }
+            if (keep.size == c.optimistic.size) c else c.copy(optimistic = keep)
+        }
+    }
+
+    /** Flip a switch: shown at once, confirmed by the status reads that follow. */
+    fun toggle(key: String, on: Boolean) {
+        val (op, arg) = when (key) {
+            "data" -> "data" to if (on) "up" else "down"
+            "wifi", "roaming", "radio" -> key to if (on) "on" else "off"
+            else -> return
+        }
+        optimisticAt[key] = SystemClock.elapsedRealtime()
+        controls.update { it.copy(optimistic = it.optimistic + (key to on)) }
+        run(op) { gw ->
+            try {
+                reply(gw.act(op, arg))
+            } catch (e: Exception) {
+                controls.update { it.copy(optimistic = it.optimistic - key) }
+                throw e
+            }
         }
     }
 
@@ -272,20 +378,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** mu300dash act; [key] marks the control busy until the reply. */
-    fun act(op: String, arg: String?) = run(op) { gw ->
-        val r = gw.act(op, arg)
+    /** mu300dash act for the device buttons (modem reset, reboot, power off). */
+    fun act(op: String, arg: String?) = run(op) { gw -> reply(gw.act(op, arg)) }
+
+    private fun reply(r: JSONObject) {
         when {
-            r.optInt("started") == 1 -> emit(str(R.string.msg_started))
-            r.optInt("pending") == 1 -> emit(str(R.string.msg_applying))
-            else -> emit(str(R.string.msg_done))
+            r.optInt("started") == 1 -> {
+                emit(str(R.string.msg_started))
+                // runs detached on the device (radio, modem reset): look again once it had time
+                refreshStatus(againMs = 8_000)
+            }
+            r.optInt("pending") == 1 -> {
+                emit(str(R.string.msg_applying))
+                refreshStatus(againMs = 4_000)
+            }
+            else -> {
+                emit(str(R.string.msg_done))
+                refreshStatus()
+            }
         }
     }
 
     fun setValue(method: String, params: JSONObject, reload: String? = null) = run(method + params.toString()) { gw ->
-        gw.set(method, params)
-        emit(str(R.string.msg_saved))
-        reload?.let { m -> runCatching { gw.get(m) }.getOrNull()?.let { r -> replace(m, r) } }
+        try {
+            gw.set(method, params)
+            emit(str(R.string.msg_saved))
+        } finally {
+            // read back what the device now has, also after a refusal (the page then shows the real value)
+            reload?.let { m -> runCatching { gw.get(m) }.getOrNull()?.let { r -> replace(m, r) } }
+        }
     }
 
     fun setWifi(ssid: String, key: String) = run("wifi_cfg") { gw ->
@@ -293,6 +414,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         gw.setWifi(sec, ssid, key)
         emit(str(R.string.msg_applying))
         controls.update { it.copy(wifi = it.wifi?.copy(ssid = ssid, key = key.ifEmpty { it.wifi.key })) }
+        refreshStatus(againMs = 8_000)
     }
 
     private fun replace(method: String, r: JSONObject) = controls.update {
@@ -324,22 +446,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun isPending(key: String) = key in controls.value.pending
-
     private fun emit(msg: String) {
         _messages.tryEmit(msg)
     }
 
+    private fun isCertChanged(e: Throwable): Boolean {
+        var t: Throwable? = e
+        while (t != null) {
+            if (t.message?.contains(TofuTrustManager.CERT_CHANGED) == true) return true
+            t = t.cause
+        }
+        return false
+    }
+
     fun describe(e: Throwable): String = when {
+        isCertChanged(e) -> str(R.string.err_cert_changed)
         e is ActionException && e.busy -> str(R.string.err_busy, e.message ?: "")
         e is ActionException -> str(R.string.err_refused, e.message ?: "")
         e is AuthException && e.message == UbusClient.WRONG_PASSWORD -> str(R.string.err_wrong_password)
         e is AuthException -> str(R.string.err_access_denied)
-        e is NotFoundException -> str(R.string.err_not_panel)
-        e is SSLException && e.message?.contains(TofuTrustManager.CERT_CHANGED) == true -> str(R.string.err_cert_changed)
-        e.cause?.message?.contains(TofuTrustManager.CERT_CHANGED) == true -> str(R.string.err_cert_changed)
-        e is SSLException -> str(R.string.err_tls, e.message ?: "")
-        e is UnknownHostException || e is ConnectException -> str(R.string.err_unreachable)
+        e is NotPanelException || e is NotFoundException -> str(R.string.err_not_panel)
+        e is SSLException || e is CertificateException -> str(R.string.err_tls, e.message ?: "")
+        e is UnknownHostException || e is ConnectException || e is NoRouteToHostException -> str(R.string.err_unreachable)
         e is SocketTimeoutException -> str(R.string.err_timeout)
         else -> e.message ?: e.javaClass.simpleName
     }
@@ -350,5 +478,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val HISTORY = 60
+        const val OPTIMISTIC_MS = 20_000L
     }
 }

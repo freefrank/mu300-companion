@@ -25,6 +25,9 @@ class UbusClientTest {
     private var logins = 0
     private var withUbus = true
     private val calls = mutableListOf<String>()
+    private var isPanel = true
+    private var proxy403 = false
+    private var passwordSeen = false
 
     @Before
     fun setUp() {
@@ -32,6 +35,10 @@ class UbusClientTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path ?: ""
+                if (path == UbusClient.PANEL_FINGERPRINT) {
+                    return MockResponse().setResponseCode(if (isPanel) 200 else 404).setBody("'use strict';")
+                }
+                if (proxy403) return MockResponse().setResponseCode(403)
                 if (path == "/cgi-bin/luci/" && request.method == "POST") {
                     val form = request.body.readUtf8()
                     if (!form.contains("luci_password=secret")) return MockResponse().setResponseCode(403)
@@ -58,6 +65,7 @@ class UbusClientTest {
                 fun result(vararg r: Any) =
                     MockResponse().setBody(JSONObject().put("jsonrpc", "2.0").put("id", req.get("id")).put("result", JSONArray(r.toList())).toString())
                 if (obj == "session" && method == "login") {
+                    passwordSeen = true
                     return if (args.optString("password") == "secret") {
                         val s = "%032d".format(++logins)
                         sessions += s
@@ -135,6 +143,28 @@ class UbusClientTest {
             assertEquals("The radio is busy", e.message)
         }
         assertEquals(100L to 50L, gw.netdev()["sipa_eth0"])
+    }
+
+    @Test
+    fun noPasswordGoesToABoxThatIsNotThePanel() = runTest {
+        isPanel = false
+        try {
+            client().login()
+            fail()
+        } catch (e: dev.mu300.companion.data.NotPanelException) {
+            assertTrue(!passwordSeen)
+        }
+    }
+
+    @Test
+    fun aForbiddenProxyIsNotAWrongPassword() = runTest {
+        proxy403 = true
+        try {
+            client().login()
+            fail()
+        } catch (e: AuthException) {
+            assertTrue(e.message != UbusClient.WRONG_PASSWORD)
+        }
     }
 
     @Test(expected = dev.mu300.companion.data.NotFoundException::class)

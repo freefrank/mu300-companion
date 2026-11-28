@@ -29,6 +29,7 @@ data class WidgetData(
     val charging: Boolean = false,
     val updatedAt: Long = 0,
     val error: String? = null,
+    val refreshing: Boolean = false,
 ) {
     fun toJson(): String = JSONObject().apply {
         put("configured", configured); put("online", online)
@@ -37,7 +38,7 @@ data class WidgetData(
         put("clients", clients); put("temp", temp); put("rat", rat); put("band", band)
         put("rsrp", rsrp); put("bars", bars); put("operator", operator)
         put("battery", battery); put("charging", charging)
-        put("updatedAt", updatedAt); put("error", error)
+        put("updatedAt", updatedAt); put("error", error); put("refreshing", refreshing)
     }.toString()
 
     companion object {
@@ -65,6 +66,7 @@ data class WidgetData(
                     charging = o.optBoolean("charging"),
                     updatedAt = o.optLong("updatedAt"),
                     error = o.str("error"),
+                    refreshing = o.optBoolean("refreshing"),
                 )
             } catch (e: Exception) {
                 WidgetData()

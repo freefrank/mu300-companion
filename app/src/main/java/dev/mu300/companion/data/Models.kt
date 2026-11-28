@@ -115,6 +115,11 @@ data class Status(
 object Parser {
 
     fun status(root: JSONObject): Status {
+        // a refusal of the whole call (the backend's runtime directory is not safe, an unknown method...)
+        if (root.has("ok") && root.optInt("ok", 1) == 0) {
+            throw ActionException(root.str("error") ?: "The status call was refused", root.optInt("busy") == 1)
+        }
+        if (!root.has("info")) throw UbusException("The status reply has no snapshot")
         val info = root.optJSONObject("info") ?: JSONObject()
         if (info.has("error") && !info.has("ts")) throw UbusException(info.optString("error"))
         val cpu = info.optJSONObject("cpu") ?: JSONObject()

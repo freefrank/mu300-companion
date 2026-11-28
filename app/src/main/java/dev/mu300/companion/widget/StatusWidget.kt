@@ -61,7 +61,7 @@ class StatusWidget : GlanceAppWidget() {
 
     companion object {
         val SMALL = DpSize(110.dp, 48.dp)
-        val MEDIUM = DpSize(220.dp, 100.dp)
+        val MEDIUM = DpSize(160.dp, 90.dp)
         val LARGE = DpSize(250.dp, 160.dp)
     }
 }
@@ -109,8 +109,10 @@ private fun Content(d: WidgetData) {
             Spacer(GlanceModifier.height(4.dp))
         }
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Rate("↓", d.down, fg, accent, if (small) 16 else 20, GlanceModifier.defaultWeight())
-            Rate("↑", d.up, fg, accent, if (small) 16 else 20, GlanceModifier.defaultWeight())
+            // the full "12.4 MB/s" fits from about 250 dp; narrower widgets get "12.4M"
+            val short = size.width < 250.dp
+            Rate("↓", d.down, short, fg, accent, if (small) 16 else 20, GlanceModifier.defaultWeight())
+            Rate("↑", d.up, short, fg, accent, if (small) 16 else 20, GlanceModifier.defaultWeight())
         }
         Spacer(GlanceModifier.height(if (small) 2.dp else 6.dp))
         Row(modifier = GlanceModifier.fillMaxWidth()) {
@@ -138,10 +140,11 @@ private fun Content(d: WidgetData) {
                 Stat("RSRP", Fmt.dbm(d.rsrp), fg, dim, GlanceModifier.defaultWeight())
             }
         }
-        if (!small && d.updatedAt > 0) {
+        if (!small && (d.updatedAt > 0 || d.refreshing)) {
             Spacer(GlanceModifier.height(2.dp))
             Text(
-                ctx.getString(R.string.widget_updated, DateFormat.getTimeFormat(ctx).format(Date(d.updatedAt))),
+                if (d.refreshing) ctx.getString(R.string.widget_refreshing)
+                else ctx.getString(R.string.widget_updated, DateFormat.getTimeFormat(ctx).format(Date(d.updatedAt))),
                 style = TextStyle(color = dim, fontSize = 10.sp),
                 maxLines = 1,
             )
@@ -150,10 +153,10 @@ private fun Content(d: WidgetData) {
 }
 
 @Composable
-private fun Rate(arrow: String, v: Double?, fg: ColorProvider, accent: ColorProvider, size: Int, modifier: GlanceModifier) {
+private fun Rate(arrow: String, v: Double?, short: Boolean, fg: ColorProvider, accent: ColorProvider, size: Int, modifier: GlanceModifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(arrow, style = TextStyle(color = accent, fontSize = size.sp, fontWeight = FontWeight.Bold))
-        Text(Fmt.rate(v), style = TextStyle(color = fg, fontSize = size.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Text(if (short) Fmt.rateShort(v) else Fmt.rate(v), style = TextStyle(color = fg, fontSize = size.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
 }
 
@@ -169,12 +172,24 @@ private fun bars(n: Int): String = "▂▄▆█".take(n.coerceIn(0, 4)).padEnd(
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        WidgetUpdater.refresh(context)
+        // show that the tap landed, then let WorkManager do the network part
+        WidgetUpdater.push(context, WidgetUpdater.last(context).copy(refreshing = true))
+        WidgetUpdater.refreshSoon(context)
     }
 }
 
 class StatusWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = StatusWidget()
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: android.appwidget.AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        // a widget just placed shows real values at once instead of waiting for the next period
+        WidgetUpdater.refreshSoon(context)
+    }
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)

@@ -69,7 +69,8 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
     companion object {
         fun baseUrl(c: Credentials) = (if (c.https) "https://" else "http://") + hostPart(c.host)
 
-        private fun hostPart(h: String) = if (h.contains(':') && !h.startsWith("[")) "[$h]" else h
+        // an IPv6 literal gets brackets; "host:port" stays as it is
+        private fun hostPart(h: String) = if (h.count { it == ':' } > 1 && !h.startsWith("[")) "[$h]" else h
 
         /** A gateway for [creds]; [onPin] receives the certificate fingerprint on a first HTTPS login. */
         fun open(context: Context?, creds: Credentials, onPin: (String) -> Unit = {}, timeoutSec: Long = 20): Gateway {

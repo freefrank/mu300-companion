@@ -16,7 +16,10 @@ import java.io.IOException
 open class UbusException(message: String, val code: Int? = null) : IOException(message)
 
 /** The session was refused or has expired; a new login may fix it, a wrong password will not. */
-class AuthException(message: String) : UbusException(message)
+class AuthException(message: String, code: Int? = null) : UbusException(message, code)
+
+/** The address answers, but not with the MU300 control panel: no password is sent to it. */
+class NotPanelException(message: String) : UbusException(message)
 
 /** The endpoint answered, but the object or method is not there (not the MU300 control panel). */
 class NotFoundException(message: String, code: Int? = null) : UbusException(message, code)
@@ -34,6 +37,7 @@ class UbusClient(
     private val http: OkHttpClient,
     private val username: String,
     private val password: String,
+    private val verifyPanel: Boolean = true,
 ) {
     private val mutex = Mutex()
     private var sid: String? = null
@@ -59,6 +63,7 @@ class UbusClient(
         }
 
     private suspend fun loginLocked() {
+        if (verifyPanel) checkPanel()
         val p = JSONObject().put("username", username).put("password", password)
         try {
             endpoint = "/ubus"
@@ -70,8 +75,18 @@ class UbusClient(
             if (e.code != HTTP_NOT_FOUND) throw e
             luciLogin()
         } catch (e: AuthException) {
-            throw AuthException(WRONG_PASSWORD)
+            // rpcd answers a refused session.login with UBUS_STATUS_PERMISSION_DENIED (6); anything else (an HTTP
+            // 401/403 from a proxy, a captive portal) is not a verdict on the password
+            if (e.code == 6) throw AuthException(WRONG_PASSWORD, 6)
+            throw e
         }
+    }
+
+    /** The panel's own static file, before any password leaves the phone (the saved address may now be another box). */
+    private suspend fun checkPanel() = withContext(Dispatchers.IO) {
+        val ok = http.newCall(Request.Builder().url(baseUrl + PANEL_FINGERPRINT).get().build()).execute()
+            .use { it.code == 200 }
+        if (!ok) throw NotPanelException("$baseUrl is not the MU300 control panel")
     }
 
     /** LuCI's own form login, for an image without the /ubus endpoint. */
@@ -82,7 +97,7 @@ class UbusClient(
             .post(FormBody.Builder().add("luci_username", username).add("luci_password", password).build())
             .build()
         noRedirect.newCall(req).execute().use { resp ->
-            if (resp.code == 403) throw AuthException(WRONG_PASSWORD)
+            if (resp.code == 403) throw AuthException(WRONG_PASSWORD, 6)
             val cookie = resp.headers("Set-Cookie")
                 .map { it.substringBefore(';') }
                 .firstOrNull { it.startsWith("sysauth") && it.contains('=') }
@@ -115,6 +130,7 @@ class UbusClient(
     companion object {
         const val ANON = "00000000000000000000000000000000"
         const val WRONG_PASSWORD = "Wrong user name or password"
+        const val PANEL_FINGERPRINT = "/luci-static/resources/view/mu300/home.js"
         private const val HTTP_NOT_FOUND = 404
         private val JSON = "application/json".toMediaType()
 
@@ -136,7 +152,7 @@ class UbusClient(
             val res = o.optJSONArray("result") ?: throw UbusException("$what: empty reply")
             return when (val code = res.optInt(0, -1)) {
                 0 -> res.optJSONObject(1) ?: JSONObject()
-                6 -> throw AuthException("$what: permission denied")
+                6 -> throw AuthException("$what: permission denied", 6)
                 3, 4 -> throw NotFoundException("$what: not found", code)
                 7 -> throw UbusException("$what: the gateway timed out", code)
                 else -> throw UbusException("$what: ubus error $code", code)

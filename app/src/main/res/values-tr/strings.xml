@@ -148,7 +148,7 @@
     <string name="err_wrong_password">Kullanıcı adı veya parola yanlış</string>
     <string name="err_access_denied">Ağ geçidi erişimi reddetti</string>
     <string name="err_not_panel">Bu ağ geçidinde MU300 kontrol paneli (openwrt-luci) yok</string>
-    <string name="err_cert_changed">Ağ geçidinin sertifikası değişti. Bekliyorduysanız Ayarlar\'da sertifikayı unutun.</string>
+    <string name="err_cert_changed">Ağ geçidinin sertifikası değişti. Yenisine yalnızca cihazı sıfırladıysanız veya yeniden kurduysanız güvenin.</string>
     <string name="err_tls">Güvenli bağlantı kurulamadı: %1$s</string>
     <string name="err_unreachable">Ağ geçidine ulaşılamıyor</string>
     <string name="err_timeout">Ağ geçidi zamanında yanıt vermedi</string>
@@ -163,4 +163,7 @@
     <string name="widget_temp">Sıcaklık</string>
     <string name="widget_battery">Pil</string>
     <string name="widget_updated">Güncellendi %1$s</string>
+    <string name="err_no_browser">Web panelini açacak tarayıcı yok</string>
+    <string name="trust_new_cert">Yeni sertifikaya güven ve giriş yap</string>
+    <string name="widget_refreshing">Yenileniyor…</string>
 </resources>
