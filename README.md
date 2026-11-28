@@ -51,8 +51,19 @@ JDK 17 or 21 and the Android SDK (platform 34, build-tools 34).
 ./gradlew assembleRelease                     # minified, signed with the debug key unless you add your own
 ```
 
-On Windows the build directory goes to `%LOCALAPPDATA%\mu300-android-build` (the source tree sits in a synced folder);
+On Windows the build directory goes to `%LOCALAPPDATA%\mu300-companion-build` (the source tree sits in a synced folder);
 `MU300_BUILD_DIR` overrides it and CI (`CI` set) keeps the usual `build/`.
+
+## Download and CI
+
+GitHub Actions (`.github/workflows/build.yml`) runs the unit tests and lint and builds the debug and release APKs on
+every push and pull request; the APKs are in the run's artifacts. A tag `vX.Y.Z` also publishes a release with both
+APKs and `SHA256SUMS`, its notes taken from the matching entry in `CHANGELOG.md`:
+[Releases](https://github.com/freefrank/mu300-companion/releases).
+
+Release APKs are signed with a fixed key when the repository has the secrets `RELEASE_KEYSTORE_BASE64` (the keystore,
+base64), `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. Without them each run signs with a
+throwaway debug key, and Android will not install one such build over another: uninstall first.
 
 ## How it talks to the device
 

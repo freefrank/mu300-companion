@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "mu300-android"
+rootProject.name = "mu300-companion"
 include(":app")

@@ -13,3 +13,5 @@ First version.
 - Home-screen widget (Glance) with background refresh, tap to refresh and an offline state.
 - Light / dark / system theme, Material You colors; English, Simplified Chinese and Turkish, per-app language.
 - Password encrypted with an Android Keystore key; optional HTTPS with trust on first use.
+- GitHub Actions: tests, lint, debug and release APKs on every push; tagged releases with `SHA256SUMS`;
+  release signing from repository secrets.

@@ -45,8 +45,18 @@
 ./gradlew assembleRelease                     # 已混淆，未配置签名时用 debug 密钥签名
 ```
 
-在 Windows 上构建目录放在 `%LOCALAPPDATA%\mu300-android-build`（源码在同步盘里）；可用 `MU300_BUILD_DIR` 覆盖，
+在 Windows 上构建目录放在 `%LOCALAPPDATA%\mu300-companion-build`（源码在同步盘里）；可用 `MU300_BUILD_DIR` 覆盖，
 CI（设置了 `CI`）仍用默认的 `build/`。
+
+## 下载与 CI
+
+GitHub Actions（`.github/workflows/build.yml`）在每次 push 和 pull request 时运行单元测试和 lint，并构建 debug 与
+release APK，APK 在该次运行的 artifacts 里。推送 `vX.Y.Z` 标签还会发布 Release，附带两个 APK 和 `SHA256SUMS`，说明取自
+`CHANGELOG.md` 中对应版本的条目：[Releases](https://github.com/freefrank/mu300-companion/releases)。
+
+仓库配置了 `RELEASE_KEYSTORE_BASE64`（keystore 的 base64）、`RELEASE_KEYSTORE_PASSWORD`、`RELEASE_KEY_ALIAS` 和
+`RELEASE_KEY_PASSWORD` 这几个 secret 时，release APK 用固定密钥签名。没有它们时每次运行都用临时 debug 密钥签名，
+这样的两个版本不能覆盖安装，需要先卸载。
 
 ## 和设备的通信
 

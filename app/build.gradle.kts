@@ -12,8 +12,8 @@ android {
         applicationId = "dev.mu300.companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = (System.getenv("MU300_VERSION_CODE") ?: "1").toInt()
+        versionName = System.getenv("MU300_VERSION_NAME") ?: "0.1.0"
     }
 
     androidResources {
@@ -21,13 +21,26 @@ android {
         generateLocaleConfig = true
     }
 
+    // A release key from the environment (CI secrets), else the debug key. Keep one release key for good:
+    // Android only installs an update signed with the same key.
+    val ks = System.getenv("MU300_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (ks != null) {
+            create("release") {
+                storeFile = ks
+                storePassword = System.getenv("MU300_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("MU300_KEY_ALIAS")
+                keyPassword = System.getenv("MU300_KEY_PASSWORD") ?: System.getenv("MU300_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // signed with the debug key unless a release key is configured; good enough for sideloading
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
