@@ -42,6 +42,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import dev.mu300.companion.R
 import dev.mu300.companion.data.Fmt
+import dev.mu300.companion.ui.Appearance
 import dev.mu300.companion.ui.MainActivity
 import java.util.Date
 
@@ -61,14 +62,15 @@ class StatusWidget : GlanceAppWidget() {
 
     companion object {
         val SMALL = DpSize(110.dp, 48.dp)
-        val MEDIUM = DpSize(160.dp, 90.dp)
+        val MEDIUM = DpSize(180.dp, 110.dp)
         val LARGE = DpSize(250.dp, 160.dp)
     }
 }
 
 @Composable
 private fun Content(d: WidgetData) {
-    val ctx = LocalContext.current
+    // the app's own language also below Android 13, where per-app locales do not reach widgets
+    val ctx = Appearance.localized(LocalContext.current)
     val size = LocalSize.current
     val fg = GlanceTheme.colors.onSurface
     val dim = GlanceTheme.colors.onSurfaceVariant
@@ -85,8 +87,15 @@ private fun Content(d: WidgetData) {
             Text(ctx.getString(R.string.widget_not_configured), style = TextStyle(color = fg, fontSize = 13.sp))
             return@Column
         }
-        val small = size.width < StatusWidget.MEDIUM.width || size.height < StatusWidget.MEDIUM.height
-        if (!small) {
+        // rows by the room there is (16 dp padding; header ~18, rates ~24, a stat row ~32, the time ~14 dp)
+        val h = size.height
+        val w = size.width
+        val header = h >= 100.dp && w >= 160.dp
+        val stats = h >= 80.dp
+        val updated = h >= 130.dp
+        val extra = h >= 170.dp
+        val big = h >= 100.dp
+        if (header) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     listOfNotNull(d.rat, d.band, d.operator).joinToString(" · ").ifEmpty { d.name ?: "MU300" },
@@ -110,26 +119,30 @@ private fun Content(d: WidgetData) {
         }
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // the full "12.4 MB/s" fits from about 250 dp; narrower widgets get "12.4M"
-            val short = size.width < 250.dp
-            Rate("↓", d.down, short, fg, accent, if (small) 16 else 20, GlanceModifier.defaultWeight())
-            Rate("↑", d.up, short, fg, accent, if (small) 16 else 20, GlanceModifier.defaultWeight())
+            val short = w < 250.dp
+            val color = if (d.online) fg else dim
+            Rate("↓", d.down, short, color, accent, if (big) 20 else 16, GlanceModifier.defaultWeight())
+            Rate("↑", d.up, short, color, accent, if (big) 20 else 16, GlanceModifier.defaultWeight())
         }
-        Spacer(GlanceModifier.height(if (small) 2.dp else 6.dp))
-        Row(modifier = GlanceModifier.fillMaxWidth()) {
-            if (!small) {
-                Stat(ctx.getString(R.string.widget_today), Fmt.bytes(d.today), fg, dim, GlanceModifier.defaultWeight())
-            }
-            Stat(ctx.getString(R.string.widget_clients), d.clients?.toString() ?: "--", fg, dim, GlanceModifier.defaultWeight())
-            Stat(ctx.getString(R.string.widget_temp), Fmt.temp(d.temp), fg, dim, GlanceModifier.defaultWeight())
-            if (!small && d.battery != null) {
-                Stat(
-                    ctx.getString(R.string.widget_battery),
-                    "${d.battery}%" + if (d.charging) "⚡" else "",
-                    fg, dim, GlanceModifier.defaultWeight(),
-                )
+        if (stats) {
+            Spacer(GlanceModifier.height(6.dp))
+            Row(modifier = GlanceModifier.fillMaxWidth()) {
+                // two columns under 200 dp, three under 280, the battery as a fourth after that
+                if (w >= 200.dp) {
+                    Stat(ctx.getString(R.string.widget_today), Fmt.bytes(d.today), fg, dim, GlanceModifier.defaultWeight())
+                }
+                Stat(ctx.getString(R.string.widget_clients), d.clients?.toString() ?: "--", fg, dim, GlanceModifier.defaultWeight())
+                Stat(ctx.getString(R.string.widget_temp), Fmt.temp(d.temp), fg, dim, GlanceModifier.defaultWeight())
+                if (w >= 280.dp && d.battery != null) {
+                    Stat(
+                        ctx.getString(R.string.widget_battery),
+                        "${d.battery}%" + if (d.charging) "⚡" else "",
+                        fg, dim, GlanceModifier.defaultWeight(),
+                    )
+                }
             }
         }
-        if (size.height >= StatusWidget.LARGE.height) {
+        if (extra) {
             Spacer(GlanceModifier.height(6.dp))
             Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Stat(
@@ -140,7 +153,7 @@ private fun Content(d: WidgetData) {
                 Stat("RSRP", Fmt.dbm(d.rsrp), fg, dim, GlanceModifier.defaultWeight())
             }
         }
-        if (!small && (d.updatedAt > 0 || d.refreshing)) {
+        if (updated && (d.updatedAt > 0 || d.refreshing)) {
             Spacer(GlanceModifier.height(2.dp))
             Text(
                 if (d.refreshing) ctx.getString(R.string.widget_refreshing)

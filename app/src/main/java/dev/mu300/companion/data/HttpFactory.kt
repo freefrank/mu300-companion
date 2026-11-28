@@ -42,6 +42,9 @@ object HttpFactory {
             .readTimeout(timeoutSec, TimeUnit.SECONDS)
             .callTimeout(timeoutSec + 5, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
+            // a redirect would carry a POST with the password to wherever it points (OkHttp re-sends bodies on 307/308)
+            .followRedirects(false)
+            .followSslRedirects(false)
         // resolved for every new connection: the phone may join, leave or rejoin the gateway's Wi-Fi at any time
         context?.let { ctx -> b.socketFactory(GatewaySocketFactory(ctx.applicationContext, hostOnly(host))) }
         if (https) {
@@ -62,6 +65,8 @@ object HttpFactory {
             .connectTimeout(1500, TimeUnit.MILLISECONDS)
             .readTimeout(2500, TimeUnit.MILLISECONDS)
             .callTimeout(4, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .sslSocketFactory(ssl.socketFactory, tm)
             .hostnameVerifier { _, _ -> true }
         network?.let { b.socketFactory(it.socketFactory) }
@@ -69,6 +74,19 @@ object HttpFactory {
     }
 
     /** The network whose own address range holds [host] (an IPv4 literal), or null. */
+    /** A Wi-Fi, Ethernet or USB network, for a gateway behind another router on the phone's LAN. */
+    @SuppressLint("MissingPermission")
+    fun localNetwork(context: Context): Network? {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
+        @Suppress("DEPRECATION")
+        return cm.allNetworks.firstOrNull { n ->
+            val c = cm.getNetworkCapabilities(n) ?: return@firstOrNull false
+            c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_USB)
+        }
+    }
+
     @SuppressLint("MissingPermission")
     fun networkFor(context: Context, host: String): Network? {
         val target = ipv4(host) ?: return null
@@ -119,14 +137,19 @@ object HttpFactory {
 }
 
 /**
- * Sockets on the network that holds the gateway, looked up at every connection. A private IPv4 gateway with no local
- * network around fails at once: it would otherwise go out over mobile data, with the password in it.
+ * Sockets on the network that holds the gateway, looked up at every connection: the network whose subnet holds it,
+ * else (a gateway behind another router) any Wi-Fi, Ethernet or USB network. A private IPv4 gateway with neither fails
+ * at once: it would otherwise go out over mobile data, with the password in it.
  */
 class GatewaySocketFactory(private val context: Context, private val host: String) : SocketFactory() {
     private fun pick(): SocketFactory {
         HttpFactory.networkFor(context, host)?.let { return it.socketFactory }
         val ip = HttpFactory.ipv4(host)
-        if (ip != null && HttpFactory.isPrivate(ip)) throw ConnectException("No local network reaches $host")
+        if (ip != null && HttpFactory.isPrivate(ip)) {
+            // not on-link: maybe behind the router of the phone's Wi-Fi; never over mobile data
+            HttpFactory.localNetwork(context)?.let { return it.socketFactory }
+            throw ConnectException("No local network reaches $host")
+        }
         return getDefault()
     }
 

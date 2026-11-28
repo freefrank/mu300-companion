@@ -82,7 +82,7 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues, onDynamicChange: (Bool
                     Appearance.LANGUAGES.forEach { tag ->
                         FilterChip(selected = lang == tag, onClick = {
                             lang = tag
-                            Appearance.setLanguage(tag)
+                            Appearance.setLanguage(ctx, tag)
                         }, label = { Text(languageName(tag)) })
                     }
                 }
@@ -124,6 +124,7 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues, onDynamicChange: (Bool
                     if (vm.credentials?.https == true) {
                         OutlinedButton(onClick = vm::forgetCertificate) { Text(stringResource(R.string.forget_cert)) }
                     }
+                    OutlinedButton(onClick = vm::changeGateway) { Text(stringResource(R.string.change_gateway)) }
                     OutlinedButton(onClick = { confirmLogout = true }) {
                         androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.Logout, null)
                         Spacer(Modifier.height(4.dp))

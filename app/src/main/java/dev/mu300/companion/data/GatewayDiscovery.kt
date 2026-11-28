@@ -70,17 +70,17 @@ object GatewayDiscovery {
 
     private suspend fun probeOne(c: Candidate): Found? = withContext(Dispatchers.IO) {
         val client = HttpFactory.probeClient(c.network)
-        // uhttpd may redirect http to https (redirect_https): OkHttp follows it and the final URL tells
-        val panel = get(client, "http://${c.host}$FINGERPRINT")
-        if (panel != null && panel.first == 200) {
-            return@withContext Found(c.host, Kind.MU300_PANEL, panel.second, c.fromNetwork)
+        // redirects are not followed: an http -> https redirect on the same host is tried by hand, anything else
+        // (a captive portal's login page) is not the panel
+        var https = false
+        var r = get(client, "http://${c.host}$FINGERPRINT")
+        if (r == null || (r.code in 300..399 && r.location?.startsWith("https://${c.host}") == true)) {
+            https = true
+            r = get(client, "https://${c.host}$FINGERPRINT") ?: return@withContext null
         }
-        if (panel == null) {
-            // nothing on port 80: maybe https only
-            val s = get(client, "https://${c.host}$FINGERPRINT") ?: return@withContext null
-            if (s.first == 200) return@withContext Found(c.host, Kind.MU300_PANEL, true, c.fromNetwork)
+        if (r.code == 200 && UbusClient.isPanelBody(r.body)) {
+            return@withContext Found(c.host, Kind.MU300_PANEL, https, c.fromNetwork)
         }
-        val https = panel?.second ?: true
         val scheme = if (https) "https" else "http"
         val ubus = try {
             val body = """{"jsonrpc":"2.0","id":1,"method":"call","params":["${UbusClient.ANON}","session","access",{}]}"""
@@ -94,10 +94,13 @@ object GatewayDiscovery {
         Found(c.host, if (ubus) Kind.OPENWRT else Kind.OTHER, https, c.fromNetwork)
     }
 
-    /** (status code, ended on https) or null when nothing answered. */
-    private fun get(client: OkHttpClient, url: String): Pair<Int, Boolean>? = try {
+    private class Reply(val code: Int, val location: String?, val body: String?)
+
+    /** The reply (the first 8 KiB of its body), or null when nothing answered. */
+    private fun get(client: OkHttpClient, url: String): Reply? = try {
         client.newCall(Request.Builder().url(url).get().build()).execute().use { r ->
-            r.code to r.request.url.isHttps
+            val text = r.body?.source()?.let { src -> src.request(8192); src.buffer.snapshot().utf8() }
+            Reply(r.code, r.header("Location"), text)
         }
     } catch (e: Exception) {
         null

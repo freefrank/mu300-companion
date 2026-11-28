@@ -26,6 +26,7 @@ class UbusClientTest {
     private var withUbus = true
     private val calls = mutableListOf<String>()
     private var isPanel = true
+    private var portal = false
     private var proxy403 = false
     private var passwordSeen = false
 
@@ -36,7 +37,9 @@ class UbusClientTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path ?: ""
                 if (path == UbusClient.PANEL_FINGERPRINT) {
-                    return MockResponse().setResponseCode(if (isPanel) 200 else 404).setBody("'use strict';")
+                    // a captive portal answers 200 to every path, with its own page
+                    return if (isPanel) MockResponse().setBody("'use strict';\n'require view';\n'require uci';\n'require mu300.common as M';\n")
+                    else MockResponse().setResponseCode(if (portal) 200 else 404).setBody("<html>Hotel Wi-Fi login</html>")
                 }
                 if (proxy403) return MockResponse().setResponseCode(403)
                 if (path == "/cgi-bin/luci/" && request.method == "POST") {
@@ -148,6 +151,18 @@ class UbusClientTest {
     @Test
     fun noPasswordGoesToABoxThatIsNotThePanel() = runTest {
         isPanel = false
+        try {
+            client().login()
+            fail()
+        } catch (e: dev.mu300.companion.data.NotPanelException) {
+            assertTrue(!passwordSeen)
+        }
+    }
+
+    @Test
+    fun noPasswordGoesToACaptivePortal() = runTest {
+        isPanel = false
+        portal = true
         try {
             client().login()
             fail()

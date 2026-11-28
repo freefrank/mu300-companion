@@ -32,7 +32,7 @@
     <string name="username">用户名</string>
     <string name="password">密码</string>
     <string name="login">登录</string>
-    <string name="login_note">密码即 Web 界面（root）的密码，只保存在本机，并由 Android Keystore 加密，以便 widget 自行刷新。</string>
+    <string name="login_note">密码即 Web 界面（root）的密码，只保存在本机，并由 Android Keystore 加密，以便小部件自行刷新。</string>
 
     <string name="showing_last">正在显示上次读数</string>
     <string name="card_speed">网速</string>
@@ -104,7 +104,7 @@
     <string name="tcp_current">当前使用：%1$s</string>
     <string name="card_traffic_plan">流量套餐</string>
     <string name="reset_day">计费周期起始日</string>
-    <string name="monthly_cap_gb">每月上限（GiB，0 为不限）</string>
+    <string name="monthly_cap_gb">每月上限（GB，0 为不限）</string>
     <string name="warn_at">提醒阈值（%）</string>
     <string name="cut_at_cap">达到上限时关闭移动数据</string>
     <string name="cut_at_cap_hint">下个周期开始时自动恢复</string>
@@ -121,20 +121,20 @@
 
     <string name="appearance">外观</string>
     <string name="theme_system">跟随系统</string>
-    <string name="theme_light">明亮</string>
-    <string name="theme_dark">黑暗</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
     <string name="dynamic_color">动态取色</string>
     <string name="dynamic_color_hint">使用壁纸颜色（Android 12 及以上）</string>
     <string name="language">语言</string>
     <string name="lang_system">跟随系统</string>
     <string name="refresh_app">应用内每 %1$d 秒刷新状态（网速每秒刷新）</string>
-    <string name="refresh_widget">后台每 %1$d 分钟刷新 widget</string>
-    <string name="refresh_widget_hint">Android 最短只允许 15 分钟。点 widget 上的刷新图标可立即刷新；应用打开时 widget 跟随应用更新。</string>
+    <string name="refresh_widget">后台每 %1$d 分钟刷新小部件</string>
+    <string name="refresh_widget_hint">Android 最短只允许 15 分钟。点小部件上的刷新图标可立即刷新；应用打开时小部件跟随应用更新。</string>
     <string name="gateway">网关</string>
     <string name="cert_pin">证书</string>
     <string name="forget_cert">忘记证书</string>
     <string name="logout">退出登录</string>
-    <string name="confirm_logout">保存的密码将从本机删除，重新登录前 widget 不再刷新。</string>
+    <string name="confirm_logout">保存的密码将从本机删除，重新登录前小部件不再刷新。</string>
     <string name="about">关于</string>
     <string name="version">版本</string>
     <string name="about_text">mu300-linux 项目（github.com/dikeckaan/mu300-linux）的配套应用。它调用 MU300 控制面板自己的后端（rpcd mu300dash），不会做面板本身做不到的修改。</string>
@@ -166,4 +166,15 @@
     <string name="err_no_browser">没有可以打开 Web 面板的浏览器</string>
     <string name="trust_new_cert">信任新证书并登录</string>
     <string name="widget_refreshing">正在刷新…</string>
+    <string name="charge_limit_hint">0 % 表示从不充电；100 % 表示充满。</string>
+    <string name="radio_off">射频已关闭</string>
+    <string name="bat_charging">充电中</string>
+    <string name="bat_discharging">放电中</string>
+    <string name="bat_full">已充满</string>
+    <string name="bat_not_charging">未充电</string>
+    <string name="change_gateway">更换网关</string>
+    <string name="detect_hint">点搜索图标查找网关。</string>
+    <string name="retry">重试</string>
+    <string name="controls_failed">无法读取设置</string>
+    <string name="wifi_open">开放网络：没有密码可设置。</string>
 </resources>

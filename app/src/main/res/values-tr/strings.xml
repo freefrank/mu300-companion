@@ -104,7 +104,7 @@
     <string name="tcp_current">Kullanımda: %1$s</string>
     <string name="card_traffic_plan">Veri paketi</string>
     <string name="reset_day">Fatura döneminin başladığı gün</string>
-    <string name="monthly_cap_gb">Aylık kota (GiB, 0 = yok)</string>
+    <string name="monthly_cap_gb">Aylık kota (GB, 0 = yok)</string>
     <string name="warn_at">Uyarı eşiği (%)</string>
     <string name="cut_at_cap">Kotada mobil veriyi kapat</string>
     <string name="cut_at_cap_hint">Sonraki dönem başlayınca geri gelir</string>
@@ -166,4 +166,15 @@
     <string name="err_no_browser">Web panelini açacak tarayıcı yok</string>
     <string name="trust_new_cert">Yeni sertifikaya güven ve giriş yap</string>
     <string name="widget_refreshing">Yenileniyor…</string>
+    <string name="charge_limit_hint">%0 pili hiç şarj etmez; %100 tam şarjdır.</string>
+    <string name="radio_off">Radyo kapalı</string>
+    <string name="bat_charging">Şarj oluyor</string>
+    <string name="bat_discharging">Boşalıyor</string>
+    <string name="bat_full">Dolu</string>
+    <string name="bat_not_charging">Şarj olmuyor</string>
+    <string name="change_gateway">Ağ geçidini değiştir</string>
+    <string name="detect_hint">Ağ geçidini aramak için arama simgesine dokunun.</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="controls_failed">Ayarlar okunamadı</string>
+    <string name="wifi_open">Açık ağ: ayarlanacak parola yok.</string>
 </resources>

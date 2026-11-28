@@ -90,6 +90,8 @@ private fun MainScaffold(vm: MainViewModel, onDynamicChange: (Boolean) -> Unit) 
                                 live.status?.hostname ?: live.status?.model ?: stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             live.status?.cell?.let {
                                 Spacer(Modifier.width(10.dp))

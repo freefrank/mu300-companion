@@ -74,6 +74,8 @@ data class ControlState(
     val pending: Set<String> = emptySet(),
     /** A switch's requested state, shown until the device reports it (or [OPTIMISTIC_MS] passes). */
     val optimistic: Map<String, Boolean> = emptyMap(),
+    /** Every settings read failed (the gateway unreachable): shown with a retry. */
+    val loadError: String? = null,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -111,7 +113,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun open(c: Credentials) = Gateway.open(getApplication(), c, onPin = { prefs.setPin(c.host, it) })
 
-    private fun str(id: Int, vararg args: Any) = getApplication<Application>().getString(id, *args)
+    private fun str(id: Int, vararg args: Any) = Appearance.localized(getApplication()).getString(id, *args)
 
     // ---------------------------------------------------------------- login
 
@@ -153,7 +155,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             login.update { it.copy(error = str(R.string.err_host_required)) }
             return
         }
-        val password = s.password.ifEmpty { if (host == prefs.host) prefs.password ?: "" else "" }
+        val password = s.password
         login.update { it.copy(busy = true, error = null, certChanged = false) }
         viewModelScope.launch {
             val creds = Credentials(host, s.https, s.username.ifBlank { "root" }, password, prefs.pin(host))
@@ -194,6 +196,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         controls.value = ControlState()
         login.update { it.copy(host = prefs.host, username = prefs.username, https = prefs.https, password = "") }
     }
+
+    /** To the login screen to pick another address; the saved password stays. */
+    fun changeGateway() = leave(forget = false)
 
     fun logout() {
         leave(forget = true)
@@ -282,7 +287,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             rates.reset()
             return
         }
-        val (rx, tx) = nd[dev] ?: return
+        val (rx, tx) = nd[dev] ?: run {
+            // the data interface went away (data down, modem restarting): no rate to show
+            rates.reset()
+            live.update { it.copy(down = null, up = null) }
+            return
+        }
         rates.sample(rx, tx, SystemClock.elapsedRealtime())?.let { applyRates(it) }
     }
 
@@ -322,7 +332,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         "data" -> s?.wan?.up
         "wifi" -> s?.wifi?.up
         "roaming" -> s?.wan?.roamingAllowed
-        "radio" -> s?.cell?.radioOn ?: s?.let { true }
+        // unknown (no radio reading yet, modem busy) stays unknown: the switch is then disabled
+        "radio" -> s?.cell?.radioOn
         else -> null
     }
 
@@ -330,7 +341,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val now = SystemClock.elapsedRealtime()
         controls.update { c ->
             val keep = c.optimistic.filter { (k, v) ->
-                actual(k, s) != v && now - (optimisticAt[k] ?: 0) < OPTIMISTIC_MS
+                actual(k, s) != v && now - (optimisticAt[k] ?: 0) < optimisticMs(k)
             }
             if (keep.size == c.optimistic.size) c else c.copy(optimistic = keep)
         }
@@ -359,20 +370,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadControls() {
         val gw = gateway ?: return
-        controls.update { it.copy(loading = true) }
+        controls.update { it.copy(loading = true, loadError = null) }
         viewModelScope.launch {
-            suspend fun safe(m: String) = runCatching { gw.get(m) }.getOrNull()
+            var last: Throwable? = null
+            suspend fun safe(m: String) = runCatching { gw.get(m) }.onFailure { last = it }.getOrNull()
             val cpuR = safe("cpu_get")
             val powerR = safe("power_get")
             val ttlR = safe("ttl_get")
             val tcpR = safe("tcp_get")
             val ledR = safe("led_get")
             val trafficR = safe("traffic_get")
-            val wifiR = runCatching { gw.wifiConfig() }.getOrNull()
+            val wifiR = runCatching { gw.wifiConfig() }.onFailure { last = it }.getOrNull()
+            val none = listOf(cpuR, powerR, ttlR, tcpR, ledR, trafficR, wifiR).all { it == null }
             controls.update {
                 it.copy(
                     loading = false, cpu = cpuR, power = powerR, ttl = ttlR, tcp = tcpR, led = ledR,
                     traffic = trafficR, wifi = wifiR,
+                    loadError = if (none) last?.let { e -> describe(e) } else null,
                 )
             }
         }
@@ -478,6 +492,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val HISTORY = 60
-        const val OPTIMISTIC_MS = 20_000L
+        // the radio's SFUN sequence can take half a minute, and the cell cache follows it
+        fun optimisticMs(key: String) = if (key == "radio") 60_000L else 30_000L
     }
 }

@@ -67,13 +67,23 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
         verticalArrangement = CardSpacing,
     ) {
         if (c.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        c.loadError?.let { err ->
+            item {
+                SectionCard(stringResource(R.string.controls_failed), Icons.Filled.NetworkCheck) {
+                    Text(err, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    Spacer(Modifier.height(8.dp))
+                    FilledTonalButton(onClick = vm::loadControls) { Text(stringResource(R.string.retry)) }
+                }
+            }
+        }
 
         // ---------------------------------------------------------- quick toggles
         item {
             SectionCard(stringResource(R.string.card_quick), Icons.Filled.ToggleOn) {
                 // the requested state shows at once; the device's own state takes over when it reports it
                 fun shown(k: String) = c.optimistic[k] ?: (vm.actual(k, s) == true)
-                fun busy(k: String) = s == null || c.pending.contains(k) || c.optimistic.containsKey(k)
+                fun busy(k: String) = s == null || c.pending.contains(k) || c.optimistic.containsKey(k) ||
+                    vm.actual(k, s) == null
                 @Composable
                 fun QuickSwitch(k: String, title: String, sub: String?, cuts: Boolean) {
                     SwitchRow(title, if (c.optimistic.containsKey(k)) stringResource(R.string.msg_applying) else sub, shown(k), enabled = !busy(k)) { on ->
@@ -103,12 +113,18 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        key, { key = it }, label = { Text(stringResource(R.string.wifi_password_new)) }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        supportingText = { Text(stringResource(R.string.wifi_password_hint, w.encryption ?: "--")) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    // an open network has no password to change
+                    val open = w.encryption == null || w.encryption == "none" || w.encryption.startsWith("owe")
+                    if (!open) {
+                        OutlinedTextField(
+                            key, { key = it }, label = { Text(stringResource(R.string.wifi_password_new)) }, singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            supportingText = { Text(stringResource(R.string.wifi_password_hint, w.encryption ?: "--")) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        Hint(stringResource(R.string.wifi_open))
+                    }
                     val valid = ssid.isNotBlank() && ssid.toByteArray().size <= 32 && (key.isEmpty() || key.length in 8..63)
                     FilledTonalButton(
                         onClick = { confirm = Confirm(title, text) { vm.setWifi(ssid.trim(), key) } },
@@ -153,8 +169,9 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
                     pw.str("profile")?.let { Hint(stringResource(R.string.power_active, it)) }
                     if (s?.power?.present == true) {
                         NumberField(
-                            stringResource(R.string.charge_limit), conf.int("CHARGE_TO"), 0..100,
+                            stringResource(R.string.charge_limit), conf.int("CHARGE_TO") ?: 100, 0..100,
                         ) { v -> vm.setValue("power_set", JSONObject().put("op", "set").put("key", "CHARGE_TO").put("value", v.toString()), reload = "power_get") }
+                        Hint(stringResource(R.string.charge_limit_hint))
                     }
                 }
             }
@@ -199,9 +216,9 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
                     NumberField(stringResource(R.string.reset_day), t.int("reset_day"), 1..31) { v ->
                         vm.setValue("traffic_set", JSONObject().put("op", "reset_day").put("value", v.toString()), reload = "traffic_get")
                     }
-                    val capGb = cap.long("bytes")?.takeIf { it > 0 }?.let { (it / GB).toInt() }
-                    NumberField(stringResource(R.string.monthly_cap_gb), capGb, 0..100000, placeholder = stringResource(R.string.none)) { v ->
-                        vm.setValue("traffic_set", JSONObject().put("op", "cap").put("value", (v.toLong() * GB).toString()), reload = "traffic_get")
+                    val capGb = cap.long("bytes")?.takeIf { it > 0 }?.let { it.toDouble() / GB }
+                    DecimalField(stringResource(R.string.monthly_cap_gb), capGb, 100000.0, placeholder = stringResource(R.string.none)) { v ->
+                        vm.setValue("traffic_set", JSONObject().put("op", "cap").put("value", (v * GB).toLong().toString()), reload = "traffic_get")
                     }
                     NumberField(stringResource(R.string.warn_at), cap.int("warn"), 1..100) { v ->
                         vm.setValue("traffic_set", JSONObject().put("op", "warn").put("value", v.toString()), reload = "traffic_get")
@@ -293,6 +310,28 @@ private fun Hint(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 4.dp),
     )
+}
+
+/** A size in GB with decimals ("2.5"); [current] in GB. */
+@Composable
+private fun DecimalField(label: String, current: Double?, max: Double, placeholder: String? = null, onSave: (Double) -> Unit) {
+    val shownNow = current?.let { java.math.BigDecimal(it).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() } ?: ""
+    var text by rememberSaveable(current) { mutableStateOf(shownNow) }
+    val v = text.replace(',', '.').toDoubleOrNull()
+    val valid = v != null && v >= 0 && v <= max
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        OutlinedTextField(
+            text, { t -> text = t.filter { it.isDigit() || it == '.' || it == ',' }.take(10) },
+            label = { Text(label) },
+            placeholder = placeholder?.let { { Text(it) } },
+            singleLine = true,
+            isError = text.isNotEmpty() && !valid,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.padding(4.dp))
+        FilledTonalButton(onClick = { v?.let(onSave) }, enabled = valid && text != shownNow) { Text(stringResource(R.string.save)) }
+    }
 }
 
 @Composable

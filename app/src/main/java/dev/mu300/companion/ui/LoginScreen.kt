@@ -77,6 +77,8 @@ fun LoginScreen(state: LoginState, vm: MainViewModel) {
                     state.discovering -> Text(stringResource(R.string.detecting), style = MaterialTheme.typography.bodyMedium)
                     state.found.isEmpty() && state.searched ->
                         Text(stringResource(R.string.detect_none), style = MaterialTheme.typography.bodyMedium)
+                    state.found.isEmpty() ->
+                        Text(stringResource(R.string.detect_hint), style = MaterialTheme.typography.bodyMedium)
                     else -> state.found.forEach { f ->
                         Row(
                             Modifier.fillMaxWidth()

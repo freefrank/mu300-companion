@@ -109,7 +109,7 @@
     <string name="tcp_current">In use: %1$s</string>
     <string name="card_traffic_plan">Data plan</string>
     <string name="reset_day">Billing cycle starts on day</string>
-    <string name="monthly_cap_gb">Monthly cap (GiB, 0 = none)</string>
+    <string name="monthly_cap_gb">Monthly cap (GB, 0 = none)</string>
     <string name="warn_at">Warn at (%)</string>
     <string name="cut_at_cap">Turn mobile data off at the cap</string>
     <string name="cut_at_cap_hint">It comes back when the next cycle starts</string>
@@ -174,4 +174,15 @@
     <string name="err_no_browser">No browser to open the web panel with</string>
     <string name="trust_new_cert">Trust the new certificate and log in</string>
     <string name="widget_refreshing">Refreshing…</string>
+    <string name="charge_limit_hint">0 % never charges the battery; 100 % is a full charge.</string>
+    <string name="radio_off">Radio off</string>
+    <string name="bat_charging">Charging</string>
+    <string name="bat_discharging">Discharging</string>
+    <string name="bat_full">Full</string>
+    <string name="bat_not_charging">Not charging</string>
+    <string name="change_gateway">Change gateway</string>
+    <string name="detect_hint">Tap the search icon to look for the gateway.</string>
+    <string name="retry">Retry</string>
+    <string name="controls_failed">Settings could not be read</string>
+    <string name="wifi_open">Open network: no password to set.</string>
 </resources>

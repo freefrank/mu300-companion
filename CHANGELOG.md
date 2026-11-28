@@ -2,7 +2,7 @@
 
 ## 0.1.0 - 2026-11-28
 
-First version.
+First version, a pre-release: built and unit-tested, not yet tried on a device.
 
 - Gateway detection: default-route gateways of Wi-Fi, USB and Ethernet, plus 192.168.77.1 / .78.1 / .79.1,
   fingerprinted by the MU300 panel's `home.js`.

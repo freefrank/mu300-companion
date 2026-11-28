@@ -9,7 +9,9 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
 
 * **Finds the gateway by itself.** It reads the default-route gateway of the phone's Wi-Fi, USB and Ethernet
   networks and also tries the project's addresses (F50 `192.168.77.1`, U30 Air `.78.1`, V50 `.79.1`). A candidate counts
-  as an MU300 panel only when it serves the panel's own `home.js`, so the password is never sent to some other router.
+  as an MU300 panel only when it serves the panel's own `home.js`, and only such a panel is filled in by itself. The
+  same file is checked again before every login (also the widget's), so the password does not go to another box that
+  took the address.
 * **Logs in like LuCI does.** rpcd `session.login` on `/ubus`, or LuCI's form login with its `sysauth` cookie on an
   image without `/ubus`. An expired session is renewed on its own.
 * **Live status:** download and upload rates every second (from `/proc/net/dev` through `mu300rates`, timed on the phone)
@@ -40,7 +42,9 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
 * The panel is plain HTTP on the device's LAN by default, so cleartext is allowed. With **Use HTTPS** the device's
   self-signed certificate is trusted at the first login (its SHA-256 is kept) and every other certificate is refused
   later; "Forget certificate" in Settings resets that.
-* Requests to the gateway are bound to the network whose address range holds it, so they never leave over mobile data.
+* Requests to the gateway go out on the network whose address range holds it, looked up for every connection. A
+  private gateway address with no such network fails at once instead of being tried over mobile data.
+* A refused login never deletes the saved password; only "Log out" does.
 
 ## Build
 

@@ -1,6 +1,9 @@
 package dev.mu300.companion.ui
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
+import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -82,9 +85,21 @@ object Appearance {
             ?: ""
     }
 
-    fun setLanguage(tag: String) {
+    fun setLanguage(context: Context, tag: String) {
+        // kept by the app as well: below Android 13 AppCompat's choice reaches activities only, not the
+        // application context the ViewModel and the widget use
+        context.getSharedPreferences("mu300", Context.MODE_PRIVATE).edit().putString("lang", tag).apply()
         AppCompatDelegate.setApplicationLocales(
             if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
         )
+    }
+
+    /** [context] in the app's chosen language (unchanged when it follows the system). */
+    fun localized(context: Context): Context {
+        val tag = context.getSharedPreferences("mu300", Context.MODE_PRIVATE).getString("lang", "") ?: ""
+        if (tag.isEmpty()) return context
+        val conf = Configuration(context.resources.configuration)
+        conf.setLocales(LocaleList.forLanguageTags(tag))
+        return context.createConfigurationContext(conf)
     }
 }

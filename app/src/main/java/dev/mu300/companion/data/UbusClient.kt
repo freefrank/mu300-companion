@@ -56,6 +56,8 @@ class UbusClient(
             try {
                 rawCall(sid!!, obj, method, params)
             } catch (e: AuthException) {
+                // 6: this session may not call that (an account without the ACL); a new session would not either
+                if (e.code == 6) throw e
                 sid = null
                 loginLocked()
                 rawCall(sid!!, obj, method, params)
@@ -84,8 +86,9 @@ class UbusClient(
 
     /** The panel's own static file, before any password leaves the phone (the saved address may now be another box). */
     private suspend fun checkPanel() = withContext(Dispatchers.IO) {
+        // the panel's own module line, not just any 200: a captive portal answers 200 for every path
         val ok = http.newCall(Request.Builder().url(baseUrl + PANEL_FINGERPRINT).get().build()).execute()
-            .use { it.code == 200 }
+            .use { it.code == 200 && isPanelBody(it.body?.source()?.let { s -> s.request(8192); s.buffer.snapshot().utf8() }) }
         if (!ok) throw NotPanelException("$baseUrl is not the MU300 control panel")
     }
 
@@ -131,6 +134,10 @@ class UbusClient(
         const val ANON = "00000000000000000000000000000000"
         const val WRONG_PASSWORD = "Wrong user name or password"
         const val PANEL_FINGERPRINT = "/luci-static/resources/view/mu300/home.js"
+        private const val PANEL_MARKER = "require mu300.common"
+
+        /** The start of the panel's home.js ('require mu300.common as M'). */
+        fun isPanelBody(text: String?) = text != null && text.contains(PANEL_MARKER)
         private const val HTTP_NOT_FOUND = 404
         private val JSON = "application/json".toMediaType()
 

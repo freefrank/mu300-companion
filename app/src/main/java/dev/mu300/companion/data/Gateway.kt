@@ -44,11 +44,21 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
     suspend fun wifiConfig(): WifiConfig? {
         val values = client.call("uci", "get", JSONObject().put("config", "wireless")).optJSONObject("values")
             ?: return null
-        val names = values.keys().asSequence().toList()
-        // the first wifi-iface in file order (.index), as dashboard-info reads it
-        val sec = names.mapNotNull { n -> values.optJSONObject(n)?.let { n to it } }
-            .filter { it.second.optString(".type") == "wifi-iface" }
-            .minByOrNull { it.second.optInt(".index", Int.MAX_VALUE) } ?: return null
+        val aps = values.keys().asSequence().toList()
+            .mapNotNull { n -> values.optJSONObject(n)?.let { n to it } }
+            .filter { it.second.optString(".type") == "wifi-iface" && it.second.optString("mode") == "ap" }
+        // the access point as the platform picks it (opt/mu300/lib/hotspot-ap.sh): unisoc_modem.main.wifi_iface when
+        // set, else the ap on the Wi-Fi device, else the only ap; never a client (sta) section
+        val um = runCatching {
+            client.call("uci", "get", JSONObject().put("config", "unisoc_modem").put("section", "main"))
+                .optJSONObject("values")
+        }.getOrNull()
+        val pinned = um?.str("wifi_iface")
+        val device = um?.str("wifi_device") ?: "wlan0"
+        val sec = when {
+            pinned != null -> aps.firstOrNull { it.first == pinned }
+            else -> aps.firstOrNull { it.second.optString("ifname") == device } ?: aps.singleOrNull()
+        } ?: return null
         return WifiConfig(
             section = sec.first,
             ssid = sec.second.optString("ssid"),
@@ -61,9 +71,16 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
     suspend fun setWifi(section: String, ssid: String, key: String) {
         val values = JSONObject().put("ssid", ssid)
         if (key.isNotEmpty()) values.put("key", key)
-        client.call("uci", "set", JSONObject().put("config", "wireless").put("section", section).put("values", values))
-        client.call("uci", "commit", JSONObject().put("config", "wireless"))
-        runCatching { client.call("network", "reload") }
+        try {
+            client.call("uci", "set", JSONObject().put("config", "wireless").put("section", section).put("values", values))
+            client.call("uci", "commit", JSONObject().put("config", "wireless"))
+        } catch (e: Exception) {
+            // staged changes left in the session would make the platform refuse the hotspot switch ("unsaved changes")
+            runCatching { client.call("uci", "revert", JSONObject().put("config", "wireless")) }
+            throw e
+        }
+        // committed: a failed reload is reported (the settings apply at the next Wi-Fi restart)
+        client.call("network", "reload")
     }
 
     companion object {

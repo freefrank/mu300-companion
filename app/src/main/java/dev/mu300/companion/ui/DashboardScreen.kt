@@ -113,7 +113,11 @@ private fun CellCard(s: Status) {
         trailing = { SignalBars(Fmt.bars(c?.rsrp)) },
     ) {
         Row(Modifier.fillMaxWidth()) {
-            Metric(stringResource(R.string.network), Fmt.ratLabel(c), Modifier.weight(1f))
+            Metric(
+                stringResource(R.string.network),
+                if (c?.radioOn == false) stringResource(R.string.radio_off) else Fmt.ratLabel(c),
+                Modifier.weight(1f),
+            )
             Metric(stringResource(R.string.band), Fmt.bandLabel(c), Modifier.weight(1f))
             Metric("RSRP", Fmt.dbm(c?.rsrp), Modifier.weight(1f))
         }
@@ -230,14 +234,29 @@ private fun BatteryCard(s: Status) {
     SectionCard(stringResource(R.string.card_battery), Icons.Filled.BatteryChargingFull) {
         Row(Modifier.fillMaxWidth()) {
             Metric(stringResource(R.string.level), p.capacity?.let { "$it%" } ?: "--", Modifier.weight(1f))
-            Metric(stringResource(R.string.state), p.status ?: "--", Modifier.weight(1f))
-            Metric(stringResource(R.string.power), p.watts?.let { "%.2f W".format(it) } ?: "--", Modifier.weight(1f))
+            Metric(stringResource(R.string.state), batteryState(p.status), Modifier.weight(1f))
+            Metric(
+                stringResource(R.string.power),
+                p.watts?.let { String.format(java.util.Locale.ROOT, "%.2f W", it) } ?: "--",
+                Modifier.weight(1f),
+            )
         }
         p.capacity?.let {
             Spacer(Modifier.height(10.dp))
             LinearProgressIndicator(progress = { it / 100f }, modifier = Modifier.fillMaxWidth())
         }
     }
+}
+
+/** The kernel's power_supply status words, in the app's language. */
+@Composable
+private fun batteryState(s: String?): String = when (s?.lowercase()) {
+    null -> "--"
+    "charging" -> stringResource(R.string.bat_charging)
+    "discharging" -> stringResource(R.string.bat_discharging)
+    "full" -> stringResource(R.string.bat_full)
+    "not charging" -> stringResource(R.string.bat_not_charging)
+    else -> s
 }
 
 @Composable

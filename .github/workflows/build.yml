@@ -40,8 +40,13 @@ jobs:
       - name: Release key
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-        if: env.KEYSTORE_B64 != ''
         run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            # a release signed with a throwaway key could never be updated in place
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "::error::RELEASE_KEYSTORE_BASE64 is not set" >&2; exit 1; fi
+            echo "No release key: the release APK is signed with a throwaway debug key"
+            exit 0
+          fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "MU300_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
@@ -98,4 +103,8 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.apk dist/SHA256SUMS --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: |
+          # 0.x and versions with a suffix (1.0.0-rc.1) are pre-releases
+          pre=""
+          case "${GITHUB_REF_NAME#v}" in 0.*|*-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/*.apk dist/SHA256SUMS --title "$GITHUB_REF_NAME" --notes-file notes.md $pre
