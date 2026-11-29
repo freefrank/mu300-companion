@@ -18,6 +18,10 @@
 * **控制：** 移动数据、热点、数据漫游、射频开关；热点名称和密码；CPU 模式、电源模式和充电上限；TTL 和 TCP 拥塞控制；
   计费起始日、月上限、提醒和断网；指示灯；重置调制解调器、重启、关机。其余功能可一键打开完整 Web 面板。可能断开手机
   自身连接的操作会先确认。
+* **降温**（针对发热的 U30 Air）：SoC、基带和电池温度以及充电状态，接近 thermal-guard 报警线（SoC 85 °C、电池 50 °C）
+  时标色；按效果排序的建议；网络模式（自动、自动不含 2G、仅 4G、5G SA、5G NSA）和 EN-DC，每次更改都先确认，并一直
+  跟到基带读回新状态；充电上限、CPU 低延迟和 Wi-Fi 空闲关闭时间；“一键降温”（CPU 省电、充电上限 80 %，原本更低则不动，
+  关闭低延迟），不会改动网络模式。这个 Wi-Fi 驱动无法降低发射功率，卡片里有说明。
 * **Widget**（Glance，可调大小）：网速、今日流量、客户端数、温度、信号、电池。后台每 15 分钟以上刷新一次（WorkManager），
   点刷新图标立即刷新，应用打开时每 15 秒跟随更新。不在网关网络里时保留上次数据并标记离线。
 * **明亮 / 黑暗模式**（跟随系统、明亮或黑暗；Android 12+ 支持动态取色）和**多语言**：English、简体中文、Türkçe，
@@ -70,10 +74,16 @@ release APK，APK 在该次运行的 artifacts 里。推送 `vX.Y.Z` 标签还�
 | 开关、重启、重置调制解调器 | `mu300dash act {op, arg}` |
 | CPU / 电源 / TTL / TCP / 指示灯 / 流量套餐 | `mu300dash cpu_get/cpu_set`、`power_get/power_set`、`ttl_*`、`tcp_*`、`led_*`、`traffic_*` |
 | 热点名称和密码 | `uci get/set/commit wireless`，然后 `network reload` |
+| 网络模式和 EN-DC | `mu300dash lock_get`、`lock_set {kind, val}`，再轮询 `lock_job {id}` 直到结束 |
+| 电池温度、Wi-Fi 空闲关闭 | `mu300dash power_get`（`battery.temp`，单位 0.1 °C）、`power_set` |
+| CPU 低延迟 | `mu300dash cpu_tune {op: lowlatency, state}` |
 
 方法和参数校验都来自上游仓库的 `openwrt/luci-app-mu300`；应用不会发送面板页面本身不会发的东西。
 
 ## 状态
 
-0.1.0，第一版（预发布）。已通过单元测试（解析器、网速计算、对假 rpcd 的 ubus 客户端），并在 Android 14
+0.2.0（预发布）。0.1.0 是第一版。已通过单元测试（解析器、网速计算、对假 rpcd 的 ubus 客户端），并在 Android 14
 模拟器上对模拟网关试过（登录、实时状态、开关、明暗主题、语言）。尚未在真机上验证；widget 还没在桌面上实际看过。
+
+降温卡片（0.2.0 新增）已有单元测试（解析，以及对假 rpcd 的锁定更改流程，任务依次经过 queued、running、done 和 error），
+并在 Android 14 模拟器上对模拟网关试过，锁定任务是模拟的。尚未在真实的 U30 Air 上验证。

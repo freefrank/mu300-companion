@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 - 2026-11-28
+
+- Control: a Cooling card for a U30 Air that runs hot. SoC, modem and battery temperatures (the battery's from
+  `power_get`) with the charging state, marked near thermal-guard's alarm (SoC 85 °C, battery 50 °C); what helps most,
+  in order; network mode (automatic, automatic without 2G, 4G only, 5G SA, 5G NSA) and EN-DC through `lock_set`,
+  confirmed first and followed through `lock_job` and `lock_get` until the modem shows the change, with the backend's
+  refusal (SIM2, dual-SIM switching) or the job's error shown; charge limit, CPU low latency and Wi-Fi idle time; a
+  "Cool down" preset (CPU power saving, charge limit 80 % unless it is lower already, low latency off) that leaves the
+  network mode alone. A note says the Wi-Fi transmit power cannot be lowered on this driver.
+
+Unit-tested and tried on an Android 14 emulator against the simulated gateway with a faked lock job; not yet tried on
+a real U30 Air.
+
 ## 0.1.0 - 2026-11-28
 
 First version, a pre-release: unit-tested and tried on an Android 14 emulator against a simulated gateway; not

@@ -22,6 +22,12 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
   power profile and charge limit; TTL and TCP congestion control; billing day, monthly cap, warning and cut-off; the
   LEDs; modem reset, reboot and power off. Anything else opens the full web panel. Switches that can cut the phone's
   own link ask first.
+* **Cooling** (for a U30 Air that runs hot): SoC, modem and battery temperatures with the charging state, marked near
+  thermal-guard's alarm (SoC 85 °C, battery 50 °C); what helps most, in order; the network mode (automatic, automatic
+  without 2G, 4G only, 5G SA, 5G NSA) and EN-DC, each confirmed and followed until the modem shows the change; charge
+  limit, CPU low latency and Wi-Fi idle time; a "Cool down" preset (CPU power saving, charge limit 80 % unless it is
+  lower already, low latency off) that never touches the network mode. The Wi-Fi transmit power cannot be lowered on
+  this Wi-Fi driver, and the card says so.
 * **Widget** (Glance, resizable): rates, data today, clients, temperature, signal, battery. It refreshes in the
   background every 15 minutes or more (WorkManager), at once from its refresh icon, and every 15 s while the app is open.
   Off the gateway's network it keeps the last values and says it is offline.
@@ -78,12 +84,19 @@ throwaway debug key, and Android will not install one such build over another: u
 | Switches, reboot, modem reset | `mu300dash act {op, arg}` |
 | CPU / power / TTL / TCP / LEDs / data plan | `mu300dash cpu_get/cpu_set`, `power_get/power_set`, `ttl_*`, `tcp_*`, `led_*`, `traffic_*` |
 | Hotspot name and password | `uci get/set/commit wireless`, then `network reload` |
+| Network mode and EN-DC | `mu300dash lock_get`, `lock_set {kind, val}`, then `lock_job {id}` until done |
+| Battery temperature, Wi-Fi idle | `mu300dash power_get` (`battery.temp`, tenths of a degree), `power_set` |
+| CPU low latency | `mu300dash cpu_tune {op: lowlatency, state}` |
 
 The methods and their parameter checks are those of `openwrt/luci-app-mu300` in the upstream repository; the app
 sends nothing the panel's own pages would not.
 
 ## Status
 
-0.1.0, first version (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.2.0 (pre-release). 0.1.0 was the first version. Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
 languages). Not yet tried on a real device; the widget has not been seen on a launcher yet.
+
+The Cooling card (new in 0.2.0) is unit-tested (its parsing, and the lock change against a fake rpcd whose job runs
+through queued, running, done and error) and was tried on an Android 14 emulator against the simulated gateway with a
+faked lock job. It has not been tried on a real U30 Air.

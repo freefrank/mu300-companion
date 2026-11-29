@@ -8,7 +8,10 @@ import dev.mu300.companion.R
 import dev.mu300.companion.data.ActionException
 import dev.mu300.companion.data.AppPrefs
 import dev.mu300.companion.data.AuthException
+import dev.mu300.companion.data.Cooling
 import dev.mu300.companion.data.CpuMeter
+import dev.mu300.companion.data.LockOutcome
+import dev.mu300.companion.data.LockState
 import dev.mu300.companion.data.Credentials
 import dev.mu300.companion.data.Gateway
 import dev.mu300.companion.data.GatewayDiscovery
@@ -19,6 +22,7 @@ import dev.mu300.companion.data.Status
 import dev.mu300.companion.data.TofuTrustManager
 import dev.mu300.companion.data.UbusClient
 import dev.mu300.companion.data.WifiConfig
+import dev.mu300.companion.data.str
 import dev.mu300.companion.widget.WidgetData
 import dev.mu300.companion.widget.WidgetUpdater
 import kotlinx.coroutines.CancellationException
@@ -76,7 +80,18 @@ data class ControlState(
     val optimistic: Map<String, Boolean> = emptyMap(),
     /** Every settings read failed (the gateway unreachable): shown with a retry. */
     val loadError: String? = null,
+    /** The network mode and EN-DC (lock_get); null until read. */
+    val lock: LockState? = null,
+    /** This image has no lock_get, or the session may not call it: the card leaves the network part out. */
+    val lockUnavailable: Boolean = false,
+    /** The lock change in flight (kind to value), shown on the chips until it ends. */
+    val lockTarget: Pair<String, String>? = null,
+    /** How that change goes (applying, queued), under the chips. */
+    val lockNote: String? = null,
 )
+
+/** One step of the cooling preset. */
+enum class CoolStep { CPU_SAVING, CHARGE_80, LOWLATENCY_OFF }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = AppPrefs(app)
@@ -189,6 +204,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Back to the login screen; the saved password stays unless [forget]. */
     private fun leave(forget: Boolean) {
         stopLive()
+        lockLoad?.cancel()
         gateway = null
         if (forget) prefs.forget()
         loggedIn.value = false
@@ -371,6 +387,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun loadControls() {
         val gw = gateway ?: return
         controls.update { it.copy(loading = true, loadError = null) }
+        // apart from the others: without a cached reading lock_get waits for the modem (up to 12 s)
+        loadLock()
         viewModelScope.launch {
             var last: Throwable? = null
             suspend fun safe(m: String) = runCatching { gw.get(m) }.onFailure { last = it }.getOrNull()
@@ -390,6 +408,100 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
         }
+    }
+
+    // ------------------------------------------------------------- cooling
+
+    private var lockLoad: Job? = null
+
+    /** Reads the network mode and EN-DC; a reading still running on the device (after a reboot) is asked again. */
+    fun loadLock(fresh: Boolean = false) {
+        val gw = gateway ?: return
+        if (lockLoad?.isActive == true || controls.value.lockTarget != null) return
+        lockLoad = viewModelScope.launch {
+            var tries = 0
+            while (true) {
+                val l = try {
+                    gw.lockGet(fresh && tries == 0)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: NotFoundException) {
+                    controls.update { it.copy(lockUnavailable = true) }
+                    return@launch
+                } catch (e: AuthException) {
+                    if (e.message != UbusClient.WRONG_PASSWORD) controls.update { it.copy(lockUnavailable = true) }
+                    return@launch
+                } catch (e: Exception) {
+                    LockState(null, null, null, busy = false, error = describe(e))
+                }
+                // keep a reading already shown when the new one has none (a busy modem)
+                controls.update { it.copy(lock = if (l.known || it.lock?.known != true) l else it.lock, lockUnavailable = false) }
+                if (l.known || !l.busy || ++tries > 8) return@launch
+                delay(4_000)
+            }
+        }
+    }
+
+    /** Network mode (auto|auto152|4g|sa|nsa) or EN-DC (on|off), followed until the modem shows it. */
+    fun setLock(kind: String, value: String) = run("lock") { gw ->
+        lockLoad?.cancel()
+        val before = controls.value.lock
+        controls.update { it.copy(lockTarget = kind to value, lockNote = str(R.string.lock_applying)) }
+        try {
+            val out = gw.changeLock(kind, value, before, onQueued = {
+                controls.update { it.copy(lockNote = str(R.string.lock_queued)) }
+            })
+            out.state?.takeIf { it.known }?.let { l -> controls.update { it.copy(lock = l) } }
+            when (out) {
+                is LockOutcome.Confirmed -> emit(str(R.string.lock_confirmed))
+                is LockOutcome.Failed -> emit(str(R.string.err_refused, out.reason))
+                is LockOutcome.Unconfirmed -> emit(str(R.string.lock_unconfirmed))
+            }
+        } finally {
+            controls.update { it.copy(lockTarget = null, lockNote = null) }
+        }
+        // a new mode re-registers the cell: the status follows it
+        if (kind == "mode") refreshStatus(againMs = 20_000)
+    }
+
+    /** What the preset would change now; already as it should be, a step is left out. */
+    fun coolPlan(s: Status?): List<CoolStep> {
+        val c = controls.value
+        val out = mutableListOf<CoolStep>()
+        if (c.cpu != null && c.cpu.str("profile") != "saving") out += CoolStep.CPU_SAVING
+        // never raises a lower limit (0 or 60 keep the battery cooler than 80)
+        val battery = Cooling.hasBattery(c.power) || s?.power?.present == true
+        if (battery && c.power?.has("conf") == true && (Cooling.chargeLimit(c.power) ?: 100) > 80) out += CoolStep.CHARGE_80
+        val ll = Cooling.lowLatency(c.cpu)
+        if (ll?.supported == true && ll.on) out += CoolStep.LOWLATENCY_OFF
+        return out
+    }
+
+    /** The cooling preset: CPU saving, charge limit 80, low latency off. The network mode is not touched. */
+    fun coolDown(steps: List<CoolStep>) = run("cool") { gw ->
+        val failed = mutableListOf<String>()
+        for (step in steps) {
+            try {
+                when (step) {
+                    CoolStep.CPU_SAVING -> gw.set("cpu_set", JSONObject().put("profile", "saving"))
+                    CoolStep.CHARGE_80 ->
+                        gw.set("power_set", JSONObject().put("op", "set").put("key", "CHARGE_TO").put("value", "80"))
+                    CoolStep.LOWLATENCY_OFF -> gw.set("cpu_tune", JSONObject().put("op", "lowlatency").put("state", "off"))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failed += describe(e)
+            }
+        }
+        listOf("cpu_get", "power_get").forEach { m -> runCatching { gw.get(m) }.getOrNull()?.let { replace(m, it) } }
+        emit(if (failed.isEmpty()) str(R.string.cool_applied) else str(R.string.cool_partly, failed.joinToString("; ")))
+    }
+
+    /** power_get again, for the battery temperature; nothing is said when it fails. */
+    fun reloadPower() {
+        val gw = gateway ?: return
+        viewModelScope.launch { runCatching { gw.get("power_get") }.getOrNull()?.let { replace("power_get", it) } }
     }
 
     /** mu300dash act for the device buttons (modem reset, reboot, power off). */
