@@ -93,10 +93,10 @@ sends nothing the panel's own pages would not.
 
 ## Status
 
-0.1.0, first version (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.2.0 (pre-release). 0.1.0 was the first version. Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
 languages). Not yet tried on a real device; the widget has not been seen on a launcher yet.
 
-The Cooling card (not yet released) is unit-tested (its parsing, and the lock change against a fake rpcd whose job runs
+The Cooling card (new in 0.2.0) is unit-tested (its parsing, and the lock change against a fake rpcd whose job runs
 through queued, running, done and error) and was tried on an Android 14 emulator against the simulated gateway with a
 faked lock job. It has not been tried on a real U30 Air.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-11-28
 
 - Control: a Cooling card for a U30 Air that runs hot. SoC, modem and battery temperatures (the battery's from
   `power_get`) with the charging state, marked near thermal-guard's alarm (SoC 85 °C, battery 50 °C); what helps most,
