@@ -177,4 +177,43 @@
     <string name="retry">Yeniden dene</string>
     <string name="controls_failed">Ayarlar okunamadı</string>
     <string name="wifi_open">Açık ağ: ayarlanacak parola yok.</string>
+
+    <!-- Cooling -->
+    <string name="card_cooling">Soğutma</string>
+    <string name="cool_alarm_hint">Isı alarmı SoC 85 °C veya pil 50 °C olduğunda çalar.</string>
+    <string name="cool_order_title">En çok işe yarayanlar</string>
+    <string name="cool_order">1. Yalnızca 4G veya EN-DC kapalı (ana ısı kaynağı 5G modemdir)\n2. Hep prizde duran cihazda şarj sınırı (0 veya %60–80)\n3. CPU güç tasarrufu\n4. Boştayken Wi-Fi kapalı</string>
+    <string name="network_mode">Ağ modu</string>
+    <string name="mode_auto">Otomatik</string>
+    <string name="mode_auto152">Otomatik, 2G yok</string>
+    <string name="mode_4g">Yalnızca 4G</string>
+    <string name="confirm_mode">Radyo yığını yeniden başlar: yaklaşık 30 saniye mobil veri olmaz. Mod modemde saklanır; yeniden başlatmadan sonra ve Android altında da kalır. Devam edilsin mi?</string>
+    <string name="endc">EN-DC (5G NSA)</string>
+    <string name="endc_hint">5G bacaklı LTE. Kapalıyken modem yalnızca LTE kullanır.</string>
+    <string name="confirm_endc">EN-DC radyo yeniden başlamadan değişir. Ayar modemde saklanır; yeniden başlatmadan sonra ve Android altında da kalır. Devam edilsin mi?</string>
+    <string name="lock_reading">Ağ modu modemden okunuyor…</string>
+    <string name="lock_hint">Modemde saklanır: yeniden başlatmadan sonra ve Android\'de kalır. SIM2\'de veya çift SIM geçişi radyoyu yönetirken kullanılamaz.</string>
+    <string name="lock_applying">Arka planda uygulanıyor…</string>
+    <string name="lock_queued">Sırada: başka bir değişiklik radyoyu yeniden başlatıyor; bu onun ardından gelir.</string>
+    <string name="lock_confirmed">Modem değişikliği onayladı</string>
+    <string name="lock_unconfirmed">Değişiklik zamanında görünmedi; ağ modunu daha sonra yeniden okuyun</string>
+    <string name="charge_never">Hiç</string>
+    <string name="cool_charge_hint">Hiç: şarj cihazından çalışır, yalnızca %5\'in altında şarj eder. Hep prizde duran cihaz için en iyisi.</string>
+    <string name="lowlatency">CPU düşük gecikme</string>
+    <string name="lowlatency_hint">Daha düşük Wi-Fi gecikmesi, daha çok güç ve ısı.</string>
+    <string name="wifi_idle">Boştayken Wi-Fi kapalı (dakika)</string>
+    <string name="wifi_idle_hint">0 = hiçbir zaman. Etkin güç profili için: %1$s.</string>
+    <string name="cool_preset">Soğut</string>
+    <string name="confirm_cool_preset">Değişecekler:\n%1$s\n\nAğ moduna dokunulmaz.</string>
+    <string name="cool_preset_hint">CPU güç tasarrufu, şarj sınırı %80 (pil varsa), düşük gecikme kapalı. Ağ modu olduğu gibi kalır.</string>
+    <string name="cool_preset_done">Ön ayarın değiştirdiği her şey zaten ayarlı.</string>
+    <string name="txpower_hint">Wi-Fi verici gücü düşürülemez: bu Wi-Fi sürücüsü desteklemiyor.</string>
+    <string name="charge_paused_temp">Şarj duraklatıldı: pil sıcaklığı</string>
+    <string name="charge_paused_limit">Şarj duraklatıldı: şarj sınırı</string>
+    <string name="charge_paused_manual">Şarj elle duraklatıldı</string>
+    <string name="cool_step_cpu">CPU profili: güç tasarrufu</string>
+    <string name="cool_step_charge">Şarj sınırı: %80</string>
+    <string name="cool_step_lowlat">CPU düşük gecikme: kapalı</string>
+    <string name="cool_applied">Soğutma ayarları uygulandı</string>
+    <string name="cool_partly">Kısmen uygulandı: %1$s</string>
 </resources>

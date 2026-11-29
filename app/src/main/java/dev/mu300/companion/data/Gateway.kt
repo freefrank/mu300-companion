@@ -41,6 +41,49 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
 
     suspend fun set(method: String, params: JSONObject): JSONObject = checked(client.call("mu300dash", method, params))
 
+    /** The modem's network mode and EN-DC from the backend's cache; [fresh] reads the modem (up to 12 s). */
+    suspend fun lockGet(fresh: Boolean = false): LockState =
+        Cooling.lock(client.call("mu300dash", "lock_get", JSONObject().put("fresh", if (fresh) "1" else "0")))
+
+    /**
+     * Changes the network mode (kind "mode": a radio stack restart, about 30 s without cellular) or EN-DC (kind
+     * "endc", on|off), as upstream's Locks page does: lock_set, then lock_job until the apply has ended, then lock_get
+     * until the reading shows it. A refusal of lock_set itself (SIM2, dual-SIM switching, busy) is thrown as an
+     * [ActionException]. [before] is the reading shown before the change: a new mode counts only in a newer reading
+     * (the device's clock on both sides, never the phone's).
+     */
+    suspend fun changeLock(
+        kind: String,
+        value: String,
+        before: LockState?,
+        onQueued: () -> Unit = {},
+        pause: suspend (Long) -> Unit = { delay(it) },
+    ): LockOutcome {
+        val start = Cooling.start(set("lock_set", JSONObject().put("kind", kind).put("val", value)))
+        if (start.queued) onQueued()
+        start.job?.let { id ->
+            var tries = 0
+            while (true) {
+                pause(if (tries == 0) 1500 else 2500)
+                // a lost reply (Wi-Fi hiccup) is asked again; only the job's own error ends it
+                val j = quiet { Cooling.job(client.call("mu300dash", "lock_job", JSONObject().put("id", id))) }
+                if (j?.done == true) break
+                if (j?.failed == true) return LockOutcome.Failed(j.error ?: "Lock change failed", quiet { lockGet() })
+                if (++tries >= Cooling.JOB_TRIES) return LockOutcome.Unconfirmed(quiet { lockGet() })
+            }
+        }
+        var last: LockState? = null
+        repeat(Cooling.READBACK_TRIES) { i ->
+            if (i > 0 || start.job == null) pause(if (i == 0) 1500 else 2500)
+            val l = quiet { lockGet() }
+            if (l != null && l.known) {
+                last = l
+                if (Cooling.shows(kind, value, l, before?.ts)) return LockOutcome.Confirmed(l)
+            }
+        }
+        return LockOutcome.Unconfirmed(last)
+    }
+
     suspend fun wifiConfig(): WifiConfig? {
         val values = client.call("uci", "get", JSONObject().put("config", "wireless")).optJSONObject("values")
             ?: return null

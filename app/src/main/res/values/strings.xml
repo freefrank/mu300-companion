@@ -185,4 +185,43 @@
     <string name="retry">Retry</string>
     <string name="controls_failed">Settings could not be read</string>
     <string name="wifi_open">Open network: no password to set.</string>
+
+    <!-- Cooling -->
+    <string name="card_cooling">Cooling</string>
+    <string name="cool_alarm_hint">The heat alarm goes off at SoC 85 °C or battery 50 °C.</string>
+    <string name="cool_order_title">What helps most</string>
+    <string name="cool_order">1. 4G only, or EN-DC off (the 5G modem is the main heat source)\n2. A charge limit (0 or 60–80 %) on a unit that stays plugged in\n3. CPU power saving\n4. Wi-Fi off when idle</string>
+    <string name="network_mode">Network mode</string>
+    <string name="mode_auto">Automatic</string>
+    <string name="mode_auto152">Automatic, no 2G</string>
+    <string name="mode_4g">4G only</string>
+    <string name="confirm_mode">The radio stack restarts: no mobile data for about 30 seconds. The mode is stored in the modem and stays after a reboot, also in Android. Continue?</string>
+    <string name="endc">EN-DC (5G NSA)</string>
+    <string name="endc_hint">LTE with a 5G leg. Off keeps the modem on LTE alone.</string>
+    <string name="confirm_endc">EN-DC changes without a radio restart. The setting is stored in the modem and stays after a reboot, also in Android. Continue?</string>
+    <string name="lock_reading">Reading the network mode from the modem…</string>
+    <string name="lock_hint">Stored in the modem: it stays after a reboot and in Android. Not available on SIM2 or while dual-SIM switching manages the radio.</string>
+    <string name="lock_applying">Applying in the background…</string>
+    <string name="lock_queued">Queued: another change is restarting the radio; this one follows it.</string>
+    <string name="lock_confirmed">The modem confirms the change</string>
+    <string name="lock_unconfirmed">The change did not show in time; read the network mode again later</string>
+    <string name="charge_never">Never</string>
+    <string name="cool_charge_hint">Never: runs from the charger and only charges below 5 %. Best for a unit that is always plugged in.</string>
+    <string name="lowlatency">CPU low latency</string>
+    <string name="lowlatency_hint">Lower Wi-Fi latency, more power and heat.</string>
+    <string name="wifi_idle">Wi-Fi off when idle (minutes)</string>
+    <string name="wifi_idle_hint">0 = never. For the active power profile: %1$s.</string>
+    <string name="cool_preset">Cool down</string>
+    <string name="confirm_cool_preset">This changes:\n%1$s\n\nThe network mode is not touched.</string>
+    <string name="cool_preset_hint">CPU power saving, charge limit 80 % (with a battery), low latency off. The network mode stays as it is.</string>
+    <string name="cool_preset_done">Everything the preset changes is already set.</string>
+    <string name="txpower_hint">The Wi-Fi transmit power cannot be lowered: this Wi-Fi driver does not support it.</string>
+    <string name="charge_paused_temp">Charging paused: battery temperature</string>
+    <string name="charge_paused_limit">Charging paused: charge limit</string>
+    <string name="charge_paused_manual">Charging paused by hand</string>
+    <string name="cool_step_cpu">CPU profile: power saving</string>
+    <string name="cool_step_charge">Charge limit: 80 %</string>
+    <string name="cool_step_lowlat">CPU low latency: off</string>
+    <string name="cool_applied">Cooling settings applied</string>
+    <string name="cool_partly">Partly applied: %1$s</string>
 </resources>

@@ -57,6 +57,13 @@ private data class Confirm(val title: String, val text: String, val action: () -
 @Composable
 fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: PaddingValues) {
     LaunchedEffect(Unit) { vm.loadControls() }
+    // the battery temperature comes with power_get only: read again while this screen is open
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(30_000)
+            vm.reloadPower()
+        }
+    }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     val s = live.status
     val ctx = LocalContext.current
@@ -104,6 +111,9 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
                 QuickSwitch("radio", stringResource(R.string.radio), stringResource(R.string.radio_hint), cuts = true)
             }
         }
+
+        // ---------------------------------------------------------- cooling
+        item { CoolingCard(vm, s, c) }
 
         // ---------------------------------------------------------- hotspot settings
         c.wifi?.let { w ->
@@ -299,16 +309,16 @@ private fun lampName(l: String) = when (l) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
+internal fun Chips(options: List<Pair<String, String>>, selected: String?, enabled: Boolean = true, onSelect: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (k, label) ->
-            FilterChip(selected = k == selected, onClick = { if (k != selected) onSelect(k) }, label = { Text(label) })
+            FilterChip(selected = k == selected, onClick = { if (k != selected) onSelect(k) }, label = { Text(label) }, enabled = enabled)
         }
     }
 }
 
 @Composable
-private fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
@@ -340,7 +350,7 @@ private fun DecimalField(label: String, current: Double?, max: Double, placehold
 }
 
 @Composable
-private fun NumberField(
+internal fun NumberField(
     label: String,
     current: Int?,
     range: IntRange,

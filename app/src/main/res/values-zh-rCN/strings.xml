@@ -177,4 +177,43 @@
     <string name="retry">重试</string>
     <string name="controls_failed">无法读取设置</string>
     <string name="wifi_open">开放网络：没有密码可设置。</string>
+
+    <!-- Cooling -->
+    <string name="card_cooling">降温</string>
+    <string name="cool_alarm_hint">SoC 达到 85 °C 或电池达到 50 °C 时会触发高温报警。</string>
+    <string name="cool_order_title">最有效的做法</string>
+    <string name="cool_order">1. 只用 4G，或关闭 EN-DC（5G 基带是主要热源）\n2. 常插电时设充电上限（0 或 60–80 %）\n3. CPU 省电\n4. 无人连接时关闭 Wi-Fi</string>
+    <string name="network_mode">网络模式</string>
+    <string name="mode_auto">自动</string>
+    <string name="mode_auto152">自动（不含 2G）</string>
+    <string name="mode_4g">仅 4G</string>
+    <string name="confirm_mode">射频协议栈会重启，移动数据中断约 30 秒。模式保存在基带里，重启后仍然有效，切回 Android 也一样。继续？</string>
+    <string name="endc">EN-DC（5G NSA）</string>
+    <string name="endc_hint">LTE 加 5G 双连接。关闭后基带只用 LTE。</string>
+    <string name="confirm_endc">切换 EN-DC 不会重启射频。设置保存在基带里，重启后仍然有效，切回 Android 也一样。继续？</string>
+    <string name="lock_reading">正在从基带读取网络模式…</string>
+    <string name="lock_hint">保存在基带里：重启后和 Android 下都会保留。SIM2 或双卡切换接管射频时不可用。</string>
+    <string name="lock_applying">正在后台应用…</string>
+    <string name="lock_queued">已排队：另一项更改正在重启射频，完成后再应用这一项。</string>
+    <string name="lock_confirmed">基带已确认更改</string>
+    <string name="lock_unconfirmed">没能及时确认更改，请稍后重新读取网络模式</string>
+    <string name="charge_never">不充电</string>
+    <string name="cool_charge_hint">不充电：由充电器供电，电量低于 5 % 才充。适合一直插电的设备。</string>
+    <string name="lowlatency">CPU 低延迟</string>
+    <string name="lowlatency_hint">降低 Wi-Fi 延迟，但更耗电、更热。</string>
+    <string name="wifi_idle">无人连接时关闭 Wi-Fi（分钟）</string>
+    <string name="wifi_idle_hint">0 表示从不。作用于当前电源配置：%1$s。</string>
+    <string name="cool_preset">一键降温</string>
+    <string name="confirm_cool_preset">将更改：\n%1$s\n\n不会改动网络模式。</string>
+    <string name="cool_preset_hint">CPU 省电、充电上限 80 %（有电池时）、关闭低延迟。网络模式保持不变。</string>
+    <string name="cool_preset_done">一键降温包含的设置都已生效。</string>
+    <string name="txpower_hint">无法降低 Wi-Fi 发射功率：这个 Wi-Fi 驱动不支持。</string>
+    <string name="charge_paused_temp">已暂停充电：电池温度过高</string>
+    <string name="charge_paused_limit">已暂停充电：达到充电上限</string>
+    <string name="charge_paused_manual">已手动暂停充电</string>
+    <string name="cool_step_cpu">CPU 配置：省电</string>
+    <string name="cool_step_charge">充电上限：80 %</string>
+    <string name="cool_step_lowlat">CPU 低延迟：关闭</string>
+    <string name="cool_applied">降温设置已应用</string>
+    <string name="cool_partly">部分应用：%1$s</string>
 </resources>
