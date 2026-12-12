@@ -68,7 +68,7 @@ internal data class Confirm(val title: String, val text: String, val action: () 
  * device), so each section fits on about one screen.
  */
 @Composable
-fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: PaddingValues) {
+fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: PaddingValues, section: Int, onSection: (Int) -> Unit) {
     LaunchedEffect(Unit) { vm.loadControls() }
     // the battery temperature comes with power_get only: read again while this screen is open
     LaunchedEffect(Unit) {
@@ -78,7 +78,6 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
         }
     }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
-    var section by rememberSaveable { mutableIntStateOf(0) }
     val ask: (Confirm) -> Unit = { confirm = it }
 
     Column(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding())) {
@@ -90,7 +89,7 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
         TabRow(selectedTabIndex = section) {
             listOf(R.string.section_cellular, R.string.section_wifi, R.string.section_power, R.string.card_device)
                 .forEachIndexed { i, label ->
-                    Tab(selected = section == i, onClick = { section = i }, text = { Text(stringResource(label), maxLines = 1) })
+                    Tab(selected = section == i, onClick = { onSection(i) }, text = { Text(stringResource(label), maxLines = 1) })
                 }
         }
         // each section opens at its top, not at the scroll position of the one before
@@ -129,18 +128,18 @@ private fun QuickTiles(vm: MainViewModel, live: LiveState, c: ControlState, ask:
     Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             @Composable
-            fun Tile(k: String, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, cuts: Boolean) {
+            fun Tile(k: String, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, name: String, cuts: Boolean) {
                 // the requested state shows at once; the device's own state takes over when it reports it
                 val on = c.optimistic[k] ?: (vm.actual(k, s) == true)
                 val busy = s == null || c.pending.contains(k) || c.optimistic.containsKey(k) || vm.actual(k, s) == null
                 QuickTile(icon, label, on, busy, Modifier.weight(1f)) {
-                    if (!on || !cuts) vm.toggle(k, !on) else ask(Confirm(label, warnCut) { vm.toggle(k, false) })
+                    if (!on || !cuts) vm.toggle(k, !on) else ask(Confirm(name, warnCut) { vm.toggle(k, false) })
                 }
             }
-            Tile("data", Icons.Filled.SwapVert, stringResource(R.string.tile_data), cuts = true)
-            Tile("wifi", Icons.Filled.Wifi, stringResource(R.string.tile_wifi), cuts = true)
-            Tile("roaming", Icons.Filled.TravelExplore, stringResource(R.string.tile_roaming), cuts = false)
-            Tile("radio", Icons.Filled.CellTower, stringResource(R.string.tile_radio), cuts = true)
+            Tile("data", Icons.Filled.SwapVert, stringResource(R.string.tile_data), stringResource(R.string.mobile_data), cuts = true)
+            Tile("wifi", Icons.Filled.Wifi, stringResource(R.string.tile_wifi), stringResource(R.string.hotspot), cuts = true)
+            Tile("roaming", Icons.Filled.TravelExplore, stringResource(R.string.tile_roaming), stringResource(R.string.tile_roaming), cuts = false)
+            Tile("radio", Icons.Filled.CellTower, stringResource(R.string.tile_radio), stringResource(R.string.tile_radio), cuts = true)
         }
         if (s?.wan?.roamingHeld == true) Hint(stringResource(R.string.roaming_held))
     }

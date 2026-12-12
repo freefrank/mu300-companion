@@ -1,6 +1,9 @@
 package dev.mu300.companion.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,10 +15,15 @@ import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.DeveloperBoard
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -64,6 +72,7 @@ private fun HeatCard(vm: MainViewModel, s: Status?, c: ControlState, ask: (Confi
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PowerCard(vm: MainViewModel, s: Status?, c: ControlState, pw: JSONObject) {
     val conf = pw.optJSONObject("conf") ?: JSONObject()
@@ -86,10 +95,28 @@ private fun PowerCard(vm: MainViewModel, s: Status?, c: ControlState, pw: JSONOb
             Divider()
             Label(stringResource(R.string.charge_limit))
             val limit = Cooling.chargeLimit(pw)
-            val options = listOf("0" to stringResource(R.string.charge_never), "60" to "60 %", "80" to "80 %", "100" to "100 %")
-            // a limit set elsewhere (the web panel) shows as its own chip
-            val extra = limit?.toString()?.takeIf { v -> options.none { it.first == v } }?.let { listOf(it to "$it %") }.orEmpty()
-            Chips((options + extra).sortedBy { it.first.toInt() }, limit?.toString()) { set("CHARGE_TO", it) }
+            val presets = listOf(0, 60, 80, 100)
+            var custom by remember { mutableStateOf(false) }
+            val customOn = limit != null && limit !in presets
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                presets.forEach { v ->
+                    FilterChip(
+                        selected = limit == v, onClick = { if (limit != v) set("CHARGE_TO", v.toString()) },
+                        label = { Text(if (v == 0) stringResource(R.string.charge_never) else "$v %") },
+                    )
+                }
+                // any other limit (also one set in the web panel)
+                FilterChip(
+                    selected = customOn, onClick = { custom = true },
+                    label = { Text(if (customOn) "$limit %" else stringResource(R.string.charge_custom)) },
+                )
+            }
+            if (custom) {
+                NumberDialog(
+                    stringResource(R.string.charge_limit), limit?.toString() ?: "",
+                    check = { it.toIntOrNull() in 0..100 }, onSave = { set("CHARGE_TO", it) }, onClose = { custom = false },
+                )
+            }
             Hint(stringResource(R.string.cool_charge_hint))
         }
     }

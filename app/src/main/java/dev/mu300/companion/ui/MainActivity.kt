@@ -68,6 +68,8 @@ class MainActivity : AppCompatActivity() {
 @Composable
 private fun MainScaffold(vm: MainViewModel, onDynamicChange: (Boolean) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // the Control tab's section: kept here, so coming back from another tab lands where you were
+    var section by rememberSaveable { mutableIntStateOf(0) }
     val live by vm.live.collectAsStateWithLifecycle()
     val controls by vm.controls.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -135,7 +137,7 @@ private fun MainScaffold(vm: MainViewModel, onDynamicChange: (Boolean) -> Unit) 
     ) { pad ->
         when (tab) {
             0 -> DashboardScreen(live, pad)
-            1 -> ControlScreen(vm, live, controls, pad)
+            1 -> ControlScreen(vm, live, controls, pad, section) { section = it }
             else -> SettingsScreen(vm, pad, onDynamicChange)
         }
     }

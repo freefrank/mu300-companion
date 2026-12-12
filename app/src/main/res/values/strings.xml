@@ -245,7 +245,7 @@
     <!-- Layout -->
     <string name="section_cellular">Cellular</string>
     <string name="section_wifi">Wi-Fi</string>
-    <string name="section_power">Power &amp; heat</string>
+    <string name="section_power">Power</string>
     <string name="tile_data">Data</string>
     <string name="tile_wifi">Hotspot</string>
     <string name="tile_roaming">Roaming</string>
@@ -257,4 +257,5 @@
     <string name="show_less">Less</string>
     <string name="loading">Loading…</string>
     <string name="cool_tip">The 5G modem is the main heat source: 4G only or EN-DC off helps most.</string>
+    <string name="charge_custom">Other</string>
 </resources>

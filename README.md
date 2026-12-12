@@ -25,7 +25,7 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
     switching and a live switch to the other card (U30 Air), followed until the device says how it ended, and why the
     last boot went back to SIM1; TTL and TCP congestion control.
   * **Wi-Fi:** the hotspot's name and password; how long the Wi-Fi stays on with no one connected.
-  * **Power & heat:** SoC, modem and battery temperatures with the charging state, marked near thermal-guard's alarm
+  * **Power:** SoC, modem and battery temperatures with the charging state, marked near thermal-guard's alarm
     (SoC 85 °C, battery 50 °C), and a "Cool down" preset (CPU power saving, charge limit 80 % unless it is lower
     already, low latency off) that never touches the network mode; power profile and charge limit; CPU profile and
     low latency.

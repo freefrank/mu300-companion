@@ -237,7 +237,7 @@
     <!-- Layout -->
     <string name="section_cellular">Hücresel</string>
     <string name="section_wifi">Wi-Fi</string>
-    <string name="section_power">Güç ve ısı</string>
+    <string name="section_power">Güç</string>
     <string name="tile_data">Veri</string>
     <string name="tile_wifi">Hotspot</string>
     <string name="tile_roaming">Dolaşım</string>
@@ -249,4 +249,5 @@
     <string name="show_less">Daha az</string>
     <string name="loading">Yükleniyor…</string>
     <string name="cool_tip">Ana ısı kaynağı 5G modemdir: yalnızca 4G veya EN-DC kapalı en çok işe yarar.</string>
+    <string name="charge_custom">Diğer</string>
 </resources>

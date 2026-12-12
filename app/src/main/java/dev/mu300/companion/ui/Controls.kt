@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -61,12 +63,14 @@ fun QuickTile(
     onClick: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
+    // a toggleable surface: TalkBack says on or off
     Surface(
-        onClick = onClick,
+        checked = on,
+        onCheckedChange = { onClick() },
         enabled = !busy,
         shape = RoundedCornerShape(20.dp),
-        color = if (on) cs.primaryContainer else cs.surfaceContainerHigh,
-        contentColor = if (on) cs.onPrimaryContainer else cs.onSurfaceVariant,
+        color = if (on) cs.primary else cs.surfaceContainerHighest,
+        contentColor = if (on) cs.onPrimary else cs.onSurfaceVariant,
         modifier = modifier.height(76.dp),
     ) {
         Column(
@@ -121,38 +125,52 @@ fun NumberSetting(
 ) {
     var open by remember { mutableStateOf(false) }
     ValueRow(title, shown, enabled) { open = true }
-    if (!open) return
-    // the old value comes selected, so typing replaces it
+    if (open) NumberDialog(title, initial, hint, decimal, neutral, check, onSave) { open = false }
+}
+
+/** The editor: the old value comes selected (typing replaces it), the keyboard's Done saves. */
+@Composable
+fun NumberDialog(
+    title: String,
+    initial: String,
+    hint: String? = null,
+    decimal: Boolean = false,
+    neutral: Pair<String, () -> Unit>? = null,
+    check: (String) -> Boolean,
+    onSave: (String) -> Unit,
+    onClose: () -> Unit,
+) {
     var field by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(initial, TextRange(0, initial.length)))
     }
     val text = field.text
-    val ok = check(text)
+    val ok = check(text) && text != initial
+    val save = { onClose(); onSave(text.replace(',', '.')) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
-        onDismissRequest = { open = false },
+        onDismissRequest = onClose,
         title = { Text(title) },
         text = {
             OutlinedTextField(
                 field,
                 { v -> field = v.copy(text = v.text.filter { it.isDigit() || (decimal && (it == '.' || it == ',')) }.take(10)) },
                 singleLine = true,
-                isError = text.isNotEmpty() && !ok,
+                isError = text.isNotEmpty() && !check(text),
                 supportingText = hint?.let { { Text(it) } },
-                keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { if (ok) save() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },
-        confirmButton = {
-            TextButton(onClick = { open = false; onSave(text.replace(',', '.')) }, enabled = ok && text != initial) {
-                Text(stringResource(R.string.save))
-            }
-        },
+        confirmButton = { TextButton(onClick = save, enabled = ok) { Text(stringResource(R.string.save)) } },
         dismissButton = {
             Row {
-                neutral?.let { (label, action) -> TextButton(onClick = { open = false; action() }) { Text(label) } }
-                TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) }
+                neutral?.let { (label, action) -> TextButton(onClick = { onClose(); action() }) { Text(label) } }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) }
             }
         },
     )
