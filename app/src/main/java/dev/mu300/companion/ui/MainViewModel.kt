@@ -94,6 +94,8 @@ data class ControlState(
     val sim: SimState? = null,
     /** The SIM a live switch is moving to, until the switch has ended. */
     val simTarget: Int? = null,
+    /** sim_get has answered once (with a state or without a SIM choice). */
+    val simRead: Boolean = false,
 )
 
 /** One step of the cooling preset. */
@@ -519,7 +521,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (controls.value.simTarget != null) return
         viewModelScope.launch {
             val st = quiet { gw.simGet() }
-            controls.update { it.copy(sim = st) }
+            controls.update { it.copy(sim = st, simRead = true) }
         }
     }
 

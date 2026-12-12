@@ -1,45 +1,46 @@
 package dev.mu300.companion.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SimCard
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.mu300.companion.R
 
-private data class SimAsk(val title: String, val text: String, val action: () -> Unit)
-
 /**
- * SIM: the card in use and the one for the next boot, with upstream's Dual SIM controls: live switching on or off,
- * a live switch (U30 Air on OpenWrt), and the next boot's card.
+ * The dual-SIM card, as the panel's Dual SIM page has it: the card in use (switched live where the device can: U30 Air
+ * on OpenWrt with hot switching on) and the card for the next boot. Until sim_get has answered it holds its place.
  */
 @Composable
 fun SimCard(vm: MainViewModel, c: ControlState) {
-    val st = c.sim ?: return
-    var ask by remember { mutableStateOf<SimAsk?>(null) }
-    val working = c.simTarget != null || c.pending.contains("sim") || st.busy
-
+    val st = c.sim
+    var ask by remember { mutableStateOf<Confirm?>(null) }
     SectionCard(stringResource(R.string.card_sim), Icons.Filled.SimCard) {
-        Row(Modifier.fillMaxWidth()) {
-            SimMetric(stringResource(R.string.sim_active), st.active, Modifier.weight(1f))
-            SimMetric(stringResource(R.string.sim_default), st.default, Modifier.weight(1f))
+        if (st == null) {
+            Hint(stringResource(R.string.loading))
+            return@SectionCard
         }
+        val working = c.simTarget != null || c.pending.contains("sim") || st.busy
+        val title = stringResource(R.string.sim_switch_title)
+        val confirms = (1..2).associateWith { stringResource(R.string.confirm_sim_switch, it) }
+        // with no live switch (the F50, hot switching off) the card in use only shows
+        SimRow(stringResource(R.string.sim_active), c.simTarget ?: st.active, enabled = { !working && st.canSwitchTo(it) }) { n ->
+            ask = Confirm(title, confirms.getValue(n)) { vm.switchSim(n) }
+        }
+        SimRow(stringResource(R.string.sim_default), st.default, enabled = { !working }) { n -> vm.setSim("default", n) }
         when {
             c.simTarget != null -> Hint(stringResource(R.string.sim_switching, c.simTarget))
             st.busy -> Hint(stringResource(R.string.sim_busy))
@@ -48,34 +49,11 @@ fun SimCard(vm: MainViewModel, c: ControlState) {
         st.bootCheckLeft?.let { Hint(stringResource(R.string.sim_boot_check, it)) }
 
         if (st.liveSwitch) {
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Divider()
             SwitchRow(
                 stringResource(R.string.sim_hot), stringResource(R.string.sim_hot_hint), st.hot, enabled = !working,
             ) { on -> vm.setSim("hot", if (on) 1 else 0) }
             if (st.hot && !st.available && !working) Hint(stringResource(R.string.sim_hot_reboot))
-            val title = stringResource(R.string.sim_switch_title)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (n in 1..2) {
-                    val text = stringResource(R.string.confirm_sim_switch, n)
-                    FilledTonalButton(
-                        onClick = { ask = SimAsk(title, text) { vm.switchSim(n) } },
-                        enabled = !working && st.canSwitchTo(n),
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.sim_switch_to, n)) }
-                }
-            }
-            Hint(stringResource(R.string.sim_switch_hint))
-        }
-
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (n in 1..2) {
-                OutlinedButton(
-                    onClick = { vm.setSim("default", n) },
-                    enabled = !working && st.default != n,
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.sim_use_at_boot, n)) }
-            }
         }
         Hint(stringResource(R.string.sim_default_hint))
     }
@@ -86,13 +64,20 @@ fun SimCard(vm: MainViewModel, c: ControlState) {
 }
 
 @Composable
-private fun SimMetric(label: String, n: Int?, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            n?.let { "SIM$it" } ?: stringResource(R.string.unknown),
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        )
+private fun SimRow(label: String, selected: Int?, enabled: (Int) -> Boolean, onSelect: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (n in 1..2) {
+                FilterChip(
+                    selected = selected == n,
+                    onClick = { if (selected != n) onSelect(n) },
+                    // the selected chip stays readable while the others are locked
+                    enabled = selected == n || enabled(n),
+                    label = { Text("SIM$n") },
+                )
+            }
+        }
     }
 }
 

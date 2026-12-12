@@ -72,12 +72,7 @@
     <string name="kernel">Çekirdek</string>
     <string name="update_available">Güncelleme var: %1$s</string>
 
-    <string name="card_quick">Hızlı anahtarlar</string>
-    <string name="mobile_data_hint">Veri bağlantısını aç veya kapat</string>
-    <string name="roaming">Veri dolaşımı</string>
     <string name="roaming_held">Bekletiliyor: SIM dolaşımda</string>
-    <string name="radio">Radyo</string>
-    <string name="radio_hint">Hücresel radyo (kapalıyken uçak modu)</string>
     <string name="confirm_cut_link">Bu, ağ geçidiyle veya internetle bağlantınızı bir süre kesebilir. Devam edilsin mi?</string>
     <string name="card_hotspot">Erişim noktası ayarları</string>
     <string name="wifi_password_new">Yeni parola</string>
@@ -166,7 +161,6 @@
     <string name="err_no_browser">Web panelini açacak tarayıcı yok</string>
     <string name="trust_new_cert">Yeni sertifikaya güven ve giriş yap</string>
     <string name="widget_refreshing">Yenileniyor…</string>
-    <string name="charge_limit_hint">%0 pili hiç şarj etmez; %100 tam şarjdır.</string>
     <string name="radio_off">Radyo kapalı</string>
     <string name="bat_charging">Şarj oluyor</string>
     <string name="bat_discharging">Boşalıyor</string>
@@ -179,10 +173,6 @@
     <string name="wifi_open">Açık ağ: ayarlanacak parola yok.</string>
 
     <!-- Cooling -->
-    <string name="card_cooling">Soğutma</string>
-    <string name="cool_alarm_hint">Isı alarmı SoC 85 °C veya pil 50 °C olduğunda çalar.</string>
-    <string name="cool_order_title">En çok işe yarayanlar</string>
-    <string name="cool_order">1. Yalnızca 4G veya EN-DC kapalı (ana ısı kaynağı 5G modemdir)\n2. Hep prizde duran cihazda şarj sınırı (0 veya %60–80)\n3. CPU güç tasarrufu\n4. Boştayken Wi-Fi kapalı</string>
     <string name="network_mode">Ağ modu</string>
     <string name="mode_auto">Otomatik</string>
     <string name="mode_auto152">Otomatik, 2G yok</string>
@@ -207,7 +197,6 @@
     <string name="confirm_cool_preset">Değişecekler:\n%1$s\n\nAğ moduna dokunulmaz.</string>
     <string name="cool_preset_hint">CPU güç tasarrufu, şarj sınırı %80 (pil varsa), düşük gecikme kapalı. Ağ modu olduğu gibi kalır.</string>
     <string name="cool_preset_done">Ön ayarın değiştirdiği her şey zaten ayarlı.</string>
-    <string name="txpower_hint">Wi-Fi verici gücü düşürülemez: bu Wi-Fi sürücüsü desteklemiyor.</string>
     <string name="charge_paused_temp">Şarj duraklatıldı: pil sıcaklığı</string>
     <string name="charge_paused_limit">Şarj duraklatıldı: şarj sınırı</string>
     <string name="charge_paused_manual">Şarj elle duraklatıldı</string>
@@ -219,7 +208,6 @@
 
     <!-- SIM -->
     <string name="card_sim">SIM</string>
-    <string name="unknown">Bilinmiyor</string>
     <string name="sim_active">Kullanımda</string>
     <string name="sim_default">Sonraki açılış</string>
     <string name="sim_switching">SIM%1$d\'e geçiliyor… mobil veri kısa bir süre kesilir.</string>
@@ -235,10 +223,7 @@
     <string name="sim_hot_hint">Yeniden başlatmadan kart değiştirin. Sonraki yeniden başlatmadan sonra etkinleşir.</string>
     <string name="sim_hot_reboot">İki SIM kanalını hazırlamak için cihazı bir kez yeniden başlatın.</string>
     <string name="sim_switch_title">SIM değiştir</string>
-    <string name="sim_switch_to">SIM%1$d\'e geç</string>
     <string name="confirm_sim_switch">Şimdi SIM%1$d\'e geçilsin mi? Mobil veri birkaç saniye kesilir. SIM%1$d bir dakika içinde veri alamazsa cihaz kullanımdaki karta döner.</string>
-    <string name="sim_switch_hint">Geçiş, yeni kart mobil veri aldığında sonraki açılış için de kaydedilir.</string>
-    <string name="sim_use_at_boot">Açılışta SIM%1$d</string>
     <string name="sim_default_hint">Her kart WAN ayarlarındaki kendi APN\'ini kullanır.</string>
     <string name="sim_default_saved">Sonraki açılıştan itibaren SIM%1$d kullanılacak</string>
     <string name="sim_switched">Artık SIM%1$d kullanılıyor, sonraki açılışta da</string>
@@ -248,4 +233,20 @@
     <string name="sim_reboot_required">Radyo durumu bilinmiyor: cihazı yeniden başlatın</string>
     <string name="sim_restarting">Radyo durumu bilinmiyor: cihaz yeniden başlıyor</string>
     <string name="sim_unconfirmed">Geçiş zamanında sonuç bildirmedi; SIM kartına daha sonra tekrar bakın</string>
+
+    <!-- Layout -->
+    <string name="section_cellular">Hücresel</string>
+    <string name="section_wifi">Wi-Fi</string>
+    <string name="section_power">Güç ve ısı</string>
+    <string name="tile_data">Veri</string>
+    <string name="tile_wifi">Hotspot</string>
+    <string name="tile_roaming">Dolaşım</string>
+    <string name="tile_radio">Radyo</string>
+    <string name="card_wifi_power">Wi-Fi güç tasarrufu</string>
+    <string name="never">Asla</string>
+    <string name="minutes_n">%1$d dk</string>
+    <string name="show_more">Daha fazla</string>
+    <string name="show_less">Daha az</string>
+    <string name="loading">Yükleniyor…</string>
+    <string name="cool_tip">Ana ısı kaynağı 5G modemdir: yalnızca 4G veya EN-DC kapalı en çok işe yarar.</string>
 </resources>

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 - 2026-12-11
+
+- Control: reorganized. Mobile data, hotspot, roaming and radio are quick tiles on top; the rest is split into four
+  tabs (Cellular, Wi-Fi, Power & heat, Device), each about one screen long, opening at its top.
+- The Cooling card is gone as a card of its own: the temperatures and the "Cool down" preset lead Power & heat, the
+  network mode and EN-DC moved to Cellular, Wi-Fi idle to Wi-Fi. The charge limit, shown twice before, is one row of
+  chips; a limit set elsewhere shows as its own chip. CPU profile and low latency share one card.
+- SIM: the card in use and the next boot's card are chips; the selected one is always readable.
+- Numbers (TTL, Wi-Fi idle, billing day, cap, warning) open a dialog with the old value selected, instead of a text
+  field and a Save button each. TTL has an Off button there.
+- Status: the rarer rows of the Cellular and System cards (RSRQ/SINR, PCI/ARFCN, addresses, APN, kernel...) fold
+  under "More".
+- Shorter texts, a gap between a switch and its text, and a smooth refresh slider in Settings.
+
 ## 0.3.0 - 2026-12-11
 
 - Control: a SIM card on devices with a SIM choice. It shows the card in use and the card for the next boot, and has

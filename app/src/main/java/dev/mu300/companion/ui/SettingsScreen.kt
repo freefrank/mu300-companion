@@ -92,7 +92,7 @@ fun SettingsScreen(vm: MainViewModel, pad: PaddingValues, onDynamicChange: (Bool
             SectionCard(stringResource(R.string.refresh), Icons.Filled.Refresh) {
                 Text(stringResource(R.string.refresh_app, refresh.toInt()), style = MaterialTheme.typography.bodyMedium)
                 Slider(
-                    value = refresh, onValueChange = { refresh = it }, valueRange = 2f..30f, steps = 27,
+                    value = refresh, onValueChange = { refresh = kotlin.math.round(it) }, valueRange = 2f..30f,
                     onValueChangeFinished = { prefs.refreshSec = refresh.toInt() },
                 )
                 Text(stringResource(R.string.refresh_widget, widgetMin.toInt()), style = MaterialTheme.typography.bodyMedium)

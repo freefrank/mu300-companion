@@ -13,7 +13,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = (System.getenv("MU300_VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("MU300_VERSION_NAME") ?: "0.3.0"
+        versionName = System.getenv("MU300_VERSION_NAME") ?: "0.4.0"
     }
 
     androidResources {
