@@ -18,10 +18,12 @@ import dev.mu300.companion.data.GatewayDiscovery
 import dev.mu300.companion.data.NotFoundException
 import dev.mu300.companion.data.NotPanelException
 import dev.mu300.companion.data.RateMeter
+import dev.mu300.companion.data.SimState
 import dev.mu300.companion.data.Status
 import dev.mu300.companion.data.TofuTrustManager
 import dev.mu300.companion.data.UbusClient
 import dev.mu300.companion.data.WifiConfig
+import dev.mu300.companion.data.quiet
 import dev.mu300.companion.data.str
 import dev.mu300.companion.widget.WidgetData
 import dev.mu300.companion.widget.WidgetUpdater
@@ -88,6 +90,10 @@ data class ControlState(
     val lockTarget: Pair<String, String>? = null,
     /** How that change goes (applying, queued), under the chips. */
     val lockNote: String? = null,
+    /** The SIM in use and the dual-SIM switch (sim_get); null until read, or where the device has no SIM choice. */
+    val sim: SimState? = null,
+    /** The SIM a live switch is moving to, until the switch has ended. */
+    val simTarget: Int? = null,
 )
 
 /** One step of the cooling preset. */
@@ -389,6 +395,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         controls.update { it.copy(loading = true, loadError = null) }
         // apart from the others: without a cached reading lock_get waits for the modem (up to 12 s)
         loadLock()
+        loadSim()
         viewModelScope.launch {
             var last: Throwable? = null
             suspend fun safe(m: String) = runCatching { gw.get(m) }.onFailure { last = it }.getOrNull()
@@ -502,6 +509,70 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun reloadPower() {
         val gw = gateway ?: return
         viewModelScope.launch { runCatching { gw.get("power_get") }.getOrNull()?.let { replace("power_get", it) } }
+    }
+
+    // ------------------------------------------------------------- SIM
+
+    /** Reads the SIM state; a device without a SIM choice (or an image without sim_get) leaves the card out. */
+    fun loadSim() {
+        val gw = gateway ?: return
+        if (controls.value.simTarget != null) return
+        viewModelScope.launch {
+            val st = quiet { gw.simGet() }
+            controls.update { it.copy(sim = st) }
+        }
+    }
+
+    /** sim_set default (1|2, the next boot) or hot (1|0), then the state read back. */
+    fun setSim(op: String, value: Int) = run("sim") { gw ->
+        var err: Exception? = null
+        try {
+            gw.simSet(op, value.toString())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            err = e
+        }
+        val st = quiet { gw.simGet() }
+        controls.update { it.copy(sim = st ?: it.sim) }
+        // an F50's mu300-sim answers a saved default with plain text, which the backend reports as a failure
+        val saved = st != null && when (op) {
+            "default" -> st.default == value
+            else -> st.hot == (value == 1)
+        }
+        emit(
+            when {
+                err != null && !saved -> describe(err)
+                op == "hot" && value == 1 && st?.available != true -> str(R.string.sim_hot_reboot)
+                op == "default" -> str(R.string.sim_default_saved, value)
+                else -> str(R.string.msg_saved)
+            },
+        )
+    }
+
+    /** A live switch to SIM [n], followed until the device says how it ended. */
+    fun switchSim(n: Int) = run("sim") { gw ->
+        val from = controls.value.sim?.active
+        controls.update { it.copy(simTarget = n) }
+        val st = try {
+            gw.switchSim(n, onReading = { r -> controls.update { it.copy(sim = r) } })
+        } finally {
+            controls.update { it.copy(simTarget = null) }
+        }
+        st?.let { s -> controls.update { it.copy(sim = s) } }
+        emit(
+            when (st?.result) {
+                "switched" -> str(R.string.sim_switched, n)
+                "rolled_back", "no_data" -> str(R.string.sim_no_data, n, from ?: (3 - n))
+                "no_data_kept" -> str(R.string.sim_no_data_kept, n)
+                "failed" -> str(R.string.sim_failed)
+                "reboot_required" -> str(R.string.sim_reboot_required)
+                "restarting" -> str(R.string.sim_restarting)
+                else -> str(R.string.sim_unconfirmed)
+            },
+        )
+        // the data connection was down and the cell may have changed
+        refreshStatus(againMs = 10_000)
     }
 
     /** mu300dash act for the device buttons (modem reset, reboot, power off). */

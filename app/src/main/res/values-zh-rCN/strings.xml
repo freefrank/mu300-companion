@@ -216,4 +216,36 @@
     <string name="cool_step_lowlat">CPU 低延迟：关闭</string>
     <string name="cool_applied">降温设置已应用</string>
     <string name="cool_partly">部分应用：%1$s</string>
+
+    <!-- SIM -->
+    <string name="card_sim">SIM 卡</string>
+    <string name="unknown">未知</string>
+    <string name="sim_active">当前使用</string>
+    <string name="sim_default">下次开机</string>
+    <string name="sim_switching">正在切换到 SIM%1$d…移动数据会短暂中断。</string>
+    <string name="sim_busy">设备上正在进行 SIM 更改。</string>
+    <string name="sim_fallback">上次开机已退回 SIM1：%1$s 重新选择即可再试一次。</string>
+    <string name="sim_fb_no_sim">该卡槽没有卡响应。</string>
+    <string name="sim_fb_pin">卡被 PIN 码锁定。</string>
+    <string name="sim_fb_no_data">卡在限定时间内没拿到移动数据。</string>
+    <string name="sim_fb_unconfirmed">上一次开机没有完成这张卡的启动。</string>
+    <string name="sim_fb_other">卡无法启动（%1$s）。</string>
+    <string name="sim_boot_check">正在等待 SIM2 第一次拿到移动数据：还剩 %1$d 秒。拿不到会退回 SIM1 并重启。</string>
+    <string name="sim_hot">热切换</string>
+    <string name="sim_hot_hint">不重启就能换卡。下次重启后生效。</string>
+    <string name="sim_hot_reboot">需要重启一次设备，让两张卡的通道都准备好。</string>
+    <string name="sim_switch_title">切换 SIM 卡</string>
+    <string name="sim_switch_to">切到 SIM%1$d</string>
+    <string name="confirm_sim_switch">现在切换到 SIM%1$d？移动数据会断开几秒。如果 SIM%1$d 一分钟内拿不到数据，会自动切回当前的卡。</string>
+    <string name="sim_switch_hint">新卡拿到移动数据后，才会被记为下次开机用的卡。</string>
+    <string name="sim_use_at_boot">开机用 SIM%1$d</string>
+    <string name="sim_default_hint">每张卡用 WAN 设置里各自的 APN。</string>
+    <string name="sim_default_saved">下次开机起使用 SIM%1$d</string>
+    <string name="sim_switched">已切到 SIM%1$d，下次开机也用它</string>
+    <string name="sim_no_data">SIM%1$d 没拿到移动数据，已切回 SIM%2$d</string>
+    <string name="sim_no_data_kept">SIM%1$d 暂时没有移动数据，先留在这张卡上（下次开机不变）</string>
+    <string name="sim_failed">切换失败：没有卡、有 PIN 锁，或基带未就绪</string>
+    <string name="sim_reboot_required">射频状态未知：请重启设备</string>
+    <string name="sim_restarting">射频状态未知：设备正在重启</string>
+    <string name="sim_unconfirmed">切换没有按时回报结果，稍后再看一下 SIM 卡片</string>
 </resources>

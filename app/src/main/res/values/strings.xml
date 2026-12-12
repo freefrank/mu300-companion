@@ -224,4 +224,36 @@
     <string name="cool_step_lowlat">CPU low latency: off</string>
     <string name="cool_applied">Cooling settings applied</string>
     <string name="cool_partly">Partly applied: %1$s</string>
+
+    <!-- SIM -->
+    <string name="card_sim">SIM</string>
+    <string name="unknown">Unknown</string>
+    <string name="sim_active">In use</string>
+    <string name="sim_default">Next boot</string>
+    <string name="sim_switching">Switching to SIM%1$d… mobile data is down for a moment.</string>
+    <string name="sim_busy">A SIM change is running on the device.</string>
+    <string name="sim_fallback">The last boot went back to SIM1: %1$s Choose again to try once more.</string>
+    <string name="sim_fb_no_sim">no card answered in that position.</string>
+    <string name="sim_fb_pin">the card is locked by its PIN.</string>
+    <string name="sim_fb_no_data">the card got no mobile data in time.</string>
+    <string name="sim_fb_unconfirmed">the boot before did not finish starting it.</string>
+    <string name="sim_fb_other">the card could not be started (%1$s).</string>
+    <string name="sim_boot_check">Waiting for SIM2\'s first mobile data: %1$d s left. Without it the device goes back to SIM1 and restarts.</string>
+    <string name="sim_hot">Hot switching</string>
+    <string name="sim_hot_hint">Switch cards without a reboot. Takes effect after the next reboot.</string>
+    <string name="sim_hot_reboot">Reboot the device once to prepare both SIM channels.</string>
+    <string name="sim_switch_title">Switch SIM</string>
+    <string name="sim_switch_to">To SIM%1$d</string>
+    <string name="confirm_sim_switch">Switch to SIM%1$d now? Mobile data drops for a few seconds. If SIM%1$d gets no data within a minute, the device goes back to the card in use.</string>
+    <string name="sim_switch_hint">A switch is kept for the next boot only once the new card has mobile data.</string>
+    <string name="sim_use_at_boot">SIM%1$d at boot</string>
+    <string name="sim_default_hint">Each card uses its own APN from the WAN settings.</string>
+    <string name="sim_default_saved">SIM%1$d will be used from the next boot</string>
+    <string name="sim_switched">Now on SIM%1$d, also for the next boot</string>
+    <string name="sim_no_data">SIM%1$d got no mobile data; back on SIM%2$d</string>
+    <string name="sim_no_data_kept">SIM%1$d has no mobile data yet; staying on it (the next boot is unchanged)</string>
+    <string name="sim_failed">The switch failed: no card, a PIN, or the modem not ready</string>
+    <string name="sim_reboot_required">The radio state is unknown: reboot the device</string>
+    <string name="sim_restarting">The radio state is unknown: the device is restarting</string>
+    <string name="sim_unconfirmed">The switch did not report back in time; look at the SIM card again later</string>
 </resources>

@@ -28,6 +28,9 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
   limit, CPU low latency and Wi-Fi idle time; a "Cool down" preset (CPU power saving, charge limit 80 % unless it is
   lower already, low latency off) that never touches the network mode. The Wi-Fi transmit power cannot be lowered on
   this Wi-Fi driver, and the card says so.
+* **SIM** (devices with two SIM positions): the card in use and the one for the next boot; hot switching, a live
+  switch to the other card (U30 Air), confirmed first and followed until the device says how it ended; the card for
+  the next boot; why the last boot went back to SIM1.
 * **Widget** (Glance, resizable): rates, data today, clients, temperature, signal, battery. It refreshes in the
   background every 15 minutes or more (WorkManager), at once from its refresh icon, and every 15 s while the app is open.
   Off the gateway's network it keeps the last values and says it is offline.
@@ -87,16 +90,21 @@ throwaway debug key, and Android will not install one such build over another: u
 | Network mode and EN-DC | `mu300dash lock_get`, `lock_set {kind, val}`, then `lock_job {id}` until done |
 | Battery temperature, Wi-Fi idle | `mu300dash power_get` (`battery.temp`, tenths of a degree), `power_set` |
 | CPU low latency | `mu300dash cpu_tune {op: lowlatency, state}` |
+| SIM in use, hot switching, live switch, next boot's card | `mu300dash sim_get`, `sim_set {op: hot\|switch\|default, value}`, then `sim_get` until the switch has ended |
 
 The methods and their parameter checks are those of `openwrt/luci-app-mu300` in the upstream repository; the app
 sends nothing the panel's own pages would not.
 
 ## Status
 
-0.2.0 (pre-release). 0.1.0 was the first version. Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.3.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
 languages). Not yet tried on a real device; the widget has not been seen on a launcher yet.
 
 The Cooling card (new in 0.2.0) is unit-tested (its parsing, and the lock change against a fake rpcd whose job runs
 through queued, running, done and error) and was tried on an Android 14 emulator against the simulated gateway with a
 faked lock job. It has not been tried on a real U30 Air.
+
+The SIM card (new in 0.3.0) is unit-tested (its parsing of the U30 Air's and the F50's status, and a live switch
+against a fake rpcd) and was tried on an Android 14 emulator against a simulated gateway. It has not been tried on a
+real U30 Air.

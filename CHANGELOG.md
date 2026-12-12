@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - 2026-12-11
+
+- Control: a SIM card on devices with a SIM choice. It shows the card in use and the card for the next boot, and has
+  upstream's Dual SIM controls through `sim_get` / `sim_set`: hot switching on or off, a live switch to the other card
+  (U30 Air on OpenWrt; confirmed first, then followed until the device reports how it ended: switched, back on the
+  previous card, staying without data, or failed), and the card for the next boot. Why the last boot went back to SIM1,
+  and SIM2's first-data countdown, are shown as the panel shows them.
+
 ## 0.2.0 - 2026-11-28
 
 - Control: a Cooling card for a U30 Air that runs hot. SoC, modem and battery temperatures (the battery's from

@@ -84,6 +84,38 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
         return LockOutcome.Unconfirmed(last)
     }
 
+    /** The SIM in use and the dual-SIM switch (mu300dash sim_get); null where the device has no SIM choice. */
+    suspend fun simGet(): SimState? = Sim.state(client.call("mu300dash", "sim_get"))
+
+    /**
+     * mu300dash sim_set: op default (next boot), hot (live switching on/off; channels open at the next boot) or
+     * switch (now, run detached on the device: answers {"ok":1,"started":1}). A refusal is an [ActionException].
+     */
+    suspend fun simSet(op: String, value: String): JSONObject =
+        set("sim_set", JSONObject().put("op", op).put("value", value))
+
+    /**
+     * A live switch to SIM [n], followed until it has ended (the backend bounds it to 300 s); [onReading] sees each
+     * reading on the way. The answer is the last reading; null when none came back in time.
+     */
+    suspend fun switchSim(
+        n: Int,
+        onReading: (SimState) -> Unit = {},
+        pause: suspend (Long) -> Unit = { delay(it) },
+    ): SimState? {
+        simSet("switch", n.toString())
+        var last: SimState? = null
+        repeat(Sim.POLL_TRIES) {
+            pause(Sim.POLL_MS)
+            // the gateway's own LAN stays up, but a reply can still be lost: ask again
+            val s = quiet { simGet() } ?: return@repeat
+            last = s
+            onReading(s)
+            if (Sim.settled(s)) return s
+        }
+        return last
+    }
+
     suspend fun wifiConfig(): WifiConfig? {
         val values = client.call("uci", "get", JSONObject().put("config", "wireless")).optJSONObject("values")
             ?: return null
