@@ -216,4 +216,36 @@
     <string name="cool_step_lowlat">CPU düşük gecikme: kapalı</string>
     <string name="cool_applied">Soğutma ayarları uygulandı</string>
     <string name="cool_partly">Kısmen uygulandı: %1$s</string>
+
+    <!-- SIM -->
+    <string name="card_sim">SIM</string>
+    <string name="unknown">Bilinmiyor</string>
+    <string name="sim_active">Kullanımda</string>
+    <string name="sim_default">Sonraki açılış</string>
+    <string name="sim_switching">SIM%1$d\'e geçiliyor… mobil veri kısa bir süre kesilir.</string>
+    <string name="sim_busy">Cihazda bir SIM değişikliği sürüyor.</string>
+    <string name="sim_fallback">Son açılış SIM1\'e döndü: %1$s Yeniden denemek için tekrar seçin.</string>
+    <string name="sim_fb_no_sim">o yuvada yanıt veren kart yok.</string>
+    <string name="sim_fb_pin">kart PIN ile kilitli.</string>
+    <string name="sim_fb_no_data">kart zamanında mobil veri alamadı.</string>
+    <string name="sim_fb_unconfirmed">önceki açılış kartı başlatmayı bitirmedi.</string>
+    <string name="sim_fb_other">kart başlatılamadı (%1$s).</string>
+    <string name="sim_boot_check">SIM2\'nin ilk mobil verisi bekleniyor: %1$d sn kaldı. Gelmezse cihaz SIM1\'e döner ve yeniden başlar.</string>
+    <string name="sim_hot">Canlı geçiş</string>
+    <string name="sim_hot_hint">Yeniden başlatmadan kart değiştirin. Sonraki yeniden başlatmadan sonra etkinleşir.</string>
+    <string name="sim_hot_reboot">İki SIM kanalını hazırlamak için cihazı bir kez yeniden başlatın.</string>
+    <string name="sim_switch_title">SIM değiştir</string>
+    <string name="sim_switch_to">SIM%1$d\'e geç</string>
+    <string name="confirm_sim_switch">Şimdi SIM%1$d\'e geçilsin mi? Mobil veri birkaç saniye kesilir. SIM%1$d bir dakika içinde veri alamazsa cihaz kullanımdaki karta döner.</string>
+    <string name="sim_switch_hint">Geçiş, yeni kart mobil veri aldığında sonraki açılış için de kaydedilir.</string>
+    <string name="sim_use_at_boot">Açılışta SIM%1$d</string>
+    <string name="sim_default_hint">Her kart WAN ayarlarındaki kendi APN\'ini kullanır.</string>
+    <string name="sim_default_saved">Sonraki açılıştan itibaren SIM%1$d kullanılacak</string>
+    <string name="sim_switched">Artık SIM%1$d kullanılıyor, sonraki açılışta da</string>
+    <string name="sim_no_data">SIM%1$d mobil veri alamadı; SIM%2$d\'e dönüldü</string>
+    <string name="sim_no_data_kept">SIM%1$d\'de henüz mobil veri yok; onda kalınıyor (sonraki açılış değişmedi)</string>
+    <string name="sim_failed">Geçiş başarısız: kart yok, PIN var ya da modem hazır değil</string>
+    <string name="sim_reboot_required">Radyo durumu bilinmiyor: cihazı yeniden başlatın</string>
+    <string name="sim_restarting">Radyo durumu bilinmiyor: cihaz yeniden başlıyor</string>
+    <string name="sim_unconfirmed">Geçiş zamanında sonuç bildirmedi; SIM kartına daha sonra tekrar bakın</string>
 </resources>

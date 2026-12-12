@@ -112,6 +112,9 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
             }
         }
 
+        // ---------------------------------------------------------- SIM
+        if (c.sim != null) item { SimCard(vm, c) }
+
         // ---------------------------------------------------------- cooling
         item { CoolingCard(vm, s, c) }
 
