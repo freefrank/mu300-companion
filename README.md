@@ -18,19 +18,21 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
   with a 60-second graph (also in the top bar on every tab), data used today and in the billing cycle against the cap, Wi-Fi clients (name, address,
   signal, link rates, connected time), SoC / CPU / modem / board temperatures, the cell (5G SA/NSA or LTE, band,
   RSRP/RSRQ/SINR, operator), WAN address, CPU and memory, battery on the U30 Air.
-* **Control:** mobile data, the hotspot, data roaming and the radio; the hotspot's name and password; CPU profile,
-  power profile and charge limit; TTL and TCP congestion control; billing day, monthly cap, warning and cut-off; the
-  LEDs; modem reset, reboot and power off. Anything else opens the full web panel. Switches that can cut the phone's
-  own link ask first.
-* **Cooling** (for a U30 Air that runs hot): SoC, modem and battery temperatures with the charging state, marked near
-  thermal-guard's alarm (SoC 85 °C, battery 50 °C); what helps most, in order; the network mode (automatic, automatic
-  without 2G, 4G only, 5G SA, 5G NSA) and EN-DC, each confirmed and followed until the modem shows the change; charge
-  limit, CPU low latency and Wi-Fi idle time; a "Cool down" preset (CPU power saving, charge limit 80 % unless it is
-  lower already, low latency off) that never touches the network mode. The Wi-Fi transmit power cannot be lowered on
-  this Wi-Fi driver, and the card says so.
-* **SIM** (devices with two SIM positions): the card in use and the one for the next boot; hot switching, a live
-  switch to the other card (U30 Air), confirmed first and followed until the device says how it ended; the card for
-  the next boot; why the last boot went back to SIM1.
+* **Control:** four quick tiles on top (mobile data, hotspot, data roaming, radio); below them four sections, each
+  about one screen long:
+  * **Cellular:** the network mode (automatic, automatic without 2G, 4G only, 5G SA, 5G NSA) and EN-DC, each confirmed
+    and followed until the modem shows the change; the SIM card in use and the one for the next boot, with hot
+    switching and a live switch to the other card (U30 Air), followed until the device says how it ended, and why the
+    last boot went back to SIM1; TTL and TCP congestion control.
+  * **Wi-Fi:** the hotspot's name and password; how long the Wi-Fi stays on with no one connected.
+  * **Power:** SoC, modem and battery temperatures with the charging state, marked near thermal-guard's alarm
+    (SoC 85 °C, battery 50 °C), and a "Cool down" preset (CPU power saving, charge limit 80 % unless it is lower
+    already, low latency off) that never touches the network mode; power profile and charge limit; CPU profile and
+    low latency.
+  * **Device:** billing day, monthly cap, warning and cut-off; the LEDs; the full web panel; modem reset, reboot and
+    power off.
+
+  Switches that can cut the phone's own link ask first. Numbers are edited in a dialog.
 * **Widget** (Glance, resizable): rates, data today, clients, temperature, signal, battery. It refreshes in the
   background every 15 minutes or more (WorkManager), at once from its refresh icon, and every 15 s while the app is open.
   Off the gateway's network it keeps the last values and says it is offline.
@@ -97,7 +99,7 @@ sends nothing the panel's own pages would not.
 
 ## Status
 
-0.3.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.4.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
 languages). Not yet tried on a real device; the widget has not been seen on a launcher yet.
 
@@ -108,3 +110,6 @@ faked lock job. It has not been tried on a real U30 Air.
 The SIM card (new in 0.3.0) is unit-tested (its parsing of the U30 Air's and the F50's status, and a live switch
 against a fake rpcd) and was tried on an Android 14 emulator against a simulated gateway. It has not been tried on a
 real U30 Air.
+
+The Control tab's layout (new in 0.4.0) was tried on an Android 14 emulator against a simulated gateway: every section,
+a quick tile, chips, a number dialog, a confirm dialog and a live SIM switch.

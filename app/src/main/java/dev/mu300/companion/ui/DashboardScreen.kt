@@ -123,13 +123,15 @@ private fun CellCard(s: Status) {
         }
         Spacer(Modifier.height(8.dp))
         InfoRow(stringResource(R.string.operator), listOfNotNull(c?.operator, c?.plmn).joinToString(" · ").ifEmpty { null })
-        InfoRow("RSRQ / SINR", "${Fmt.db(c?.rsrq)} / ${Fmt.db(c?.sinr)}")
-        InfoRow("PCI / ARFCN", "${c?.pci ?: "--"} / ${c?.arfcn ?: "--"}")
         InfoRow(stringResource(R.string.mobile_data), if (s.wan.up) stringResource(R.string.connected) else stringResource(R.string.disconnected))
-        InfoRow("IPv4", s.wan.ip4)
-        s.wan.ip6?.let { InfoRow("IPv6", it) }
-        InfoRow("APN", s.wan.apn)
-        InfoRow(stringResource(R.string.wan_uptime), Fmt.duration(s.wan.uptime))
+        MoreDetails {
+            InfoRow("RSRQ / SINR", "${Fmt.db(c?.rsrq)} / ${Fmt.db(c?.sinr)}")
+            InfoRow("PCI / ARFCN", "${c?.pci ?: "--"} / ${c?.arfcn ?: "--"}")
+            InfoRow("IPv4", s.wan.ip4)
+            s.wan.ip6?.let { InfoRow("IPv6", it) }
+            InfoRow("APN", s.wan.apn)
+            InfoRow(stringResource(R.string.wan_uptime), Fmt.duration(s.wan.uptime))
+        }
         if (s.cellAge > 15) {
             Text(
                 stringResource(R.string.radio_age, s.cellAge),
@@ -270,11 +272,13 @@ private fun SystemCard(s: Status, cpuPct: Int?) {
         }
         Spacer(Modifier.height(8.dp))
         InfoRow(stringResource(R.string.model), s.model)
-        InfoRow(stringResource(R.string.hostname), s.hostname)
         InfoRow(stringResource(R.string.firmware), s.firmware)
-        InfoRow(stringResource(R.string.kernel), s.kernel)
-        InfoRow("LAN", s.lanIp)
-        InfoRow("SIM", s.simState)
+        MoreDetails {
+            InfoRow(stringResource(R.string.hostname), s.hostname)
+            InfoRow(stringResource(R.string.kernel), s.kernel)
+            InfoRow("LAN", s.lanIp)
+            InfoRow("SIM", s.simState)
+        }
         s.update?.let {
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Public, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)

@@ -77,12 +77,7 @@
     <string name="update_available">Update available: %1$s</string>
 
     <!-- control -->
-    <string name="card_quick">Quick switches</string>
-    <string name="mobile_data_hint">Dial or hang up the data connection</string>
-    <string name="roaming">Data roaming</string>
     <string name="roaming_held">Held back: the SIM is roaming</string>
-    <string name="radio">Radio</string>
-    <string name="radio_hint">The cellular radio (airplane mode when off)</string>
     <string name="confirm_cut_link">This may cut your connection to the gateway or the internet for a while. Continue?</string>
     <string name="card_hotspot">Hotspot settings</string>
     <string name="wifi_password_new">New password</string>
@@ -174,7 +169,6 @@
     <string name="err_no_browser">No browser to open the web panel with</string>
     <string name="trust_new_cert">Trust the new certificate and log in</string>
     <string name="widget_refreshing">Refreshing…</string>
-    <string name="charge_limit_hint">0 % never charges the battery; 100 % is a full charge.</string>
     <string name="radio_off">Radio off</string>
     <string name="bat_charging">Charging</string>
     <string name="bat_discharging">Discharging</string>
@@ -187,10 +181,6 @@
     <string name="wifi_open">Open network: no password to set.</string>
 
     <!-- Cooling -->
-    <string name="card_cooling">Cooling</string>
-    <string name="cool_alarm_hint">The heat alarm goes off at SoC 85 °C or battery 50 °C.</string>
-    <string name="cool_order_title">What helps most</string>
-    <string name="cool_order">1. 4G only, or EN-DC off (the 5G modem is the main heat source)\n2. A charge limit (0 or 60–80 %) on a unit that stays plugged in\n3. CPU power saving\n4. Wi-Fi off when idle</string>
     <string name="network_mode">Network mode</string>
     <string name="mode_auto">Automatic</string>
     <string name="mode_auto152">Automatic, no 2G</string>
@@ -215,7 +205,6 @@
     <string name="confirm_cool_preset">This changes:\n%1$s\n\nThe network mode is not touched.</string>
     <string name="cool_preset_hint">CPU power saving, charge limit 80 % (with a battery), low latency off. The network mode stays as it is.</string>
     <string name="cool_preset_done">Everything the preset changes is already set.</string>
-    <string name="txpower_hint">The Wi-Fi transmit power cannot be lowered: this Wi-Fi driver does not support it.</string>
     <string name="charge_paused_temp">Charging paused: battery temperature</string>
     <string name="charge_paused_limit">Charging paused: charge limit</string>
     <string name="charge_paused_manual">Charging paused by hand</string>
@@ -227,7 +216,6 @@
 
     <!-- SIM -->
     <string name="card_sim">SIM</string>
-    <string name="unknown">Unknown</string>
     <string name="sim_active">In use</string>
     <string name="sim_default">Next boot</string>
     <string name="sim_switching">Switching to SIM%1$d… mobile data is down for a moment.</string>
@@ -243,10 +231,7 @@
     <string name="sim_hot_hint">Switch cards without a reboot. Takes effect after the next reboot.</string>
     <string name="sim_hot_reboot">Reboot the device once to prepare both SIM channels.</string>
     <string name="sim_switch_title">Switch SIM</string>
-    <string name="sim_switch_to">To SIM%1$d</string>
     <string name="confirm_sim_switch">Switch to SIM%1$d now? Mobile data drops for a few seconds. If SIM%1$d gets no data within a minute, the device goes back to the card in use.</string>
-    <string name="sim_switch_hint">A switch is kept for the next boot only once the new card has mobile data.</string>
-    <string name="sim_use_at_boot">SIM%1$d at boot</string>
     <string name="sim_default_hint">Each card uses its own APN from the WAN settings.</string>
     <string name="sim_default_saved">SIM%1$d will be used from the next boot</string>
     <string name="sim_switched">Now on SIM%1$d, also for the next boot</string>
@@ -256,4 +241,21 @@
     <string name="sim_reboot_required">The radio state is unknown: reboot the device</string>
     <string name="sim_restarting">The radio state is unknown: the device is restarting</string>
     <string name="sim_unconfirmed">The switch did not report back in time; look at the SIM card again later</string>
+
+    <!-- Layout -->
+    <string name="section_cellular">Cellular</string>
+    <string name="section_wifi">Wi-Fi</string>
+    <string name="section_power">Power</string>
+    <string name="tile_data">Data</string>
+    <string name="tile_wifi">Hotspot</string>
+    <string name="tile_roaming">Roaming</string>
+    <string name="tile_radio">Radio</string>
+    <string name="card_wifi_power">Wi-Fi power saving</string>
+    <string name="never">Never</string>
+    <string name="minutes_n">%1$d min</string>
+    <string name="show_more">More</string>
+    <string name="show_less">Less</string>
+    <string name="loading">Loading…</string>
+    <string name="cool_tip">The 5G modem is the main heat source: 4G only or EN-DC off helps most.</string>
+    <string name="charge_custom">Other</string>
 </resources>

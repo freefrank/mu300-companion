@@ -72,12 +72,7 @@
     <string name="kernel">内核</string>
     <string name="update_available">有可用更新：%1$s</string>
 
-    <string name="card_quick">快捷开关</string>
-    <string name="mobile_data_hint">拨号或断开数据连接</string>
-    <string name="roaming">数据漫游</string>
     <string name="roaming_held">已暂停：SIM 卡处于漫游</string>
-    <string name="radio">射频</string>
-    <string name="radio_hint">蜂窝射频（关闭即飞行模式）</string>
     <string name="confirm_cut_link">这可能会暂时断开你与网关或互联网的连接。继续？</string>
     <string name="card_hotspot">热点设置</string>
     <string name="wifi_password_new">新密码</string>
@@ -166,7 +161,6 @@
     <string name="err_no_browser">没有可以打开 Web 面板的浏览器</string>
     <string name="trust_new_cert">信任新证书并登录</string>
     <string name="widget_refreshing">正在刷新…</string>
-    <string name="charge_limit_hint">0 % 表示从不充电；100 % 表示充满。</string>
     <string name="radio_off">射频已关闭</string>
     <string name="bat_charging">充电中</string>
     <string name="bat_discharging">放电中</string>
@@ -179,10 +173,6 @@
     <string name="wifi_open">开放网络：没有密码可设置。</string>
 
     <!-- Cooling -->
-    <string name="card_cooling">降温</string>
-    <string name="cool_alarm_hint">SoC 达到 85 °C 或电池达到 50 °C 时会触发高温报警。</string>
-    <string name="cool_order_title">最有效的做法</string>
-    <string name="cool_order">1. 只用 4G，或关闭 EN-DC（5G 基带是主要热源）\n2. 常插电时设充电上限（0 或 60–80 %）\n3. CPU 省电\n4. 无人连接时关闭 Wi-Fi</string>
     <string name="network_mode">网络模式</string>
     <string name="mode_auto">自动</string>
     <string name="mode_auto152">自动（不含 2G）</string>
@@ -207,7 +197,6 @@
     <string name="confirm_cool_preset">将更改：\n%1$s\n\n不会改动网络模式。</string>
     <string name="cool_preset_hint">CPU 省电、充电上限 80 %（有电池时）、关闭低延迟。网络模式保持不变。</string>
     <string name="cool_preset_done">一键降温包含的设置都已生效。</string>
-    <string name="txpower_hint">无法降低 Wi-Fi 发射功率：这个 Wi-Fi 驱动不支持。</string>
     <string name="charge_paused_temp">已暂停充电：电池温度过高</string>
     <string name="charge_paused_limit">已暂停充电：达到充电上限</string>
     <string name="charge_paused_manual">已手动暂停充电</string>
@@ -219,7 +208,6 @@
 
     <!-- SIM -->
     <string name="card_sim">SIM 卡</string>
-    <string name="unknown">未知</string>
     <string name="sim_active">当前使用</string>
     <string name="sim_default">下次开机</string>
     <string name="sim_switching">正在切换到 SIM%1$d…移动数据会短暂中断。</string>
@@ -235,10 +223,7 @@
     <string name="sim_hot_hint">不重启就能换卡。下次重启后生效。</string>
     <string name="sim_hot_reboot">需要重启一次设备，让两张卡的通道都准备好。</string>
     <string name="sim_switch_title">切换 SIM 卡</string>
-    <string name="sim_switch_to">切到 SIM%1$d</string>
     <string name="confirm_sim_switch">现在切换到 SIM%1$d？移动数据会断开几秒。如果 SIM%1$d 一分钟内拿不到数据，会自动切回当前的卡。</string>
-    <string name="sim_switch_hint">新卡拿到移动数据后，才会被记为下次开机用的卡。</string>
-    <string name="sim_use_at_boot">开机用 SIM%1$d</string>
     <string name="sim_default_hint">每张卡用 WAN 设置里各自的 APN。</string>
     <string name="sim_default_saved">下次开机起使用 SIM%1$d</string>
     <string name="sim_switched">已切到 SIM%1$d，下次开机也用它</string>
@@ -248,4 +233,21 @@
     <string name="sim_reboot_required">射频状态未知：请重启设备</string>
     <string name="sim_restarting">射频状态未知：设备正在重启</string>
     <string name="sim_unconfirmed">切换没有按时回报结果，稍后再看一下 SIM 卡片</string>
+
+    <!-- Layout -->
+    <string name="section_cellular">蜂窝网络</string>
+    <string name="section_wifi">Wi-Fi</string>
+    <string name="section_power">电源与温度</string>
+    <string name="tile_data">数据</string>
+    <string name="tile_wifi">热点</string>
+    <string name="tile_roaming">漫游</string>
+    <string name="tile_radio">射频</string>
+    <string name="card_wifi_power">Wi-Fi 省电</string>
+    <string name="never">从不</string>
+    <string name="minutes_n">%1$d 分钟</string>
+    <string name="show_more">更多</string>
+    <string name="show_less">收起</string>
+    <string name="loading">正在读取…</string>
+    <string name="cool_tip">5G 基带是主要热源：只用 4G 或关闭 EN-DC 降温最明显。</string>
+    <string name="charge_custom">自定义</string>
 </resources>
