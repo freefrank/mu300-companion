@@ -177,6 +177,8 @@ private fun ColumnScope.Full(ctx: Context, d: WidgetData, wide: Boolean, tall: B
             Spacer(GlanceModifier.width(8.dp))
         }
         val network = (if (narrow) listOfNotNull(d.rat) else listOfNotNull(d.rat, d.band)).joinToString(" · ").ifEmpty { d.name ?: "MU300" }
+        // the weighted text gives way first, so the time and the refresh icon always keep their room
+        val operator = d.operator?.takeIf { wide && d.online }
         Text(
             if (d.online) network else ctx.getString(R.string.widget_offline),
             style = TextStyle(
@@ -184,15 +186,16 @@ private fun ColumnScope.Full(ctx: Context, d: WidgetData, wide: Boolean, tall: B
                 fontSize = 13.sp, fontWeight = FontWeight.Medium,
             ),
             maxLines = 1,
+            modifier = if (operator == null) GlanceModifier.defaultWeight() else GlanceModifier,
         )
-        if (wide && d.online && d.operator != null) {
+        if (operator != null) {
             Text(
-                "  " + Fmt.operator(d.operator),
+                "  " + Fmt.operator(operator),
                 style = TextStyle(color = dim, fontSize = 12.sp),
                 maxLines = 1,
+                modifier = GlanceModifier.defaultWeight(),
             )
         }
-        Spacer(GlanceModifier.defaultWeight())
         val time = when {
             d.refreshing -> ctx.getString(R.string.widget_refreshing)
             d.updatedAt > 0 -> DateFormat.getTimeFormat(ctx).format(Date(d.updatedAt))
@@ -216,7 +219,8 @@ private fun ColumnScope.Full(ctx: Context, d: WidgetData, wide: Boolean, tall: B
     }
     Spacer(GlanceModifier.defaultWeight())
     // the rates: a big number with a small unit
-    val big = if (wide && tall) 26 else if (wide || tall) 22 else 18
+    // under 250 dp each rate has about 78 dp at the narrowest (180 dp): "12.4 MB/s" fits at 17 sp
+    val big = if (wide && tall) 26 else if (wide) 22 else 17
     if (narrow) {
         Rate(R.drawable.ic_arrow_down, d.down, d.online, GlanceTheme.colors.primary, 20, GlanceModifier)
         Rate(R.drawable.ic_arrow_up, d.up, d.online, GlanceTheme.colors.tertiary, 20, GlanceModifier)
@@ -229,7 +233,8 @@ private fun ColumnScope.Full(ctx: Context, d: WidgetData, wide: Boolean, tall: B
     Spacer(GlanceModifier.defaultWeight())
     // the numbers: clients, battery (else today's data), temperature; today's data as a fourth when wide
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        val labels = tall || wide
+        // labels over the numbers: three of them fit in 156 dp, "label value" on one line does not
+        val labels = !narrow
         if (wide || (d.battery == null && !narrow)) {
             Stat(ctx.getString(R.string.widget_today), Fmt.bytes(d.today), d.online, labels, GlanceModifier.defaultWeight())
         }
