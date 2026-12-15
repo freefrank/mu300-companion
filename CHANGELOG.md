@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 - 2026-12-15
+
+- Widget rows line up on both edges: download on the left and upload on the right, the first number on the left edge
+  and the last on the right, with even gaps between them. Margins are the same on all four sides: 16 dp, or 12 dp
+  below 210 dp wide.
+- Widget on a tall 3x2 of 210 to 249 dp (most phones): bigger rates, and a footer with today's data and the billing
+  cycle.
+
 ## 0.5.0 - 2026-12-15
 
 - Widget redesigned. Each size has a layout of its own (2x1, 4x1, 2x2, 3x2, 4x2 and larger), filling the widget

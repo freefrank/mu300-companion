@@ -44,6 +44,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
+import androidx.glance.text.TextAlign
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
@@ -57,7 +58,7 @@ class StatusWidget : GlanceAppWidget() {
 
     // Glance composes once per size below and the launcher shows the largest that fits: a check in Content can only
     // tell these sizes apart, so each layout below has a size of its own
-    override val sizeMode = SizeMode.Responsive(setOf(TINY, ROW, SQUARE, MEDIUM, MEDIUM_TALL, WIDE, LARGE))
+    override val sizeMode = SizeMode.Responsive(setOf(TINY, ROW, SQUARE, MEDIUM, MEDIUM_TALL, ROOMY, WIDE, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
@@ -80,6 +81,8 @@ class StatusWidget : GlanceAppWidget() {
         val MEDIUM = DpSize(180.dp, 110.dp)
         /** The same with labels over the numbers and more room (a tall 3x2). */
         val MEDIUM_TALL = DpSize(180.dp, 140.dp)
+        /** A tall 3x2 on most phones (210 to 249 dp): bigger rates and a footer with today's data and the cycle. */
+        val ROOMY = DpSize(210.dp, 140.dp)
         /** Operator in the header, four numbers (4x2 on most launchers, and 3x2 on large phones). */
         val WIDE = DpSize(250.dp, 110.dp)
         /** All of it, with the billing cycle and RSRP in a footer (4x2 and larger). */
@@ -97,12 +100,21 @@ private fun Content(d: WidgetData) {
     val size = LocalSize.current
     val wide = size.width >= WidgetSizes.WIDE_DP
     val tall = size.height >= WidgetSizes.TALL_DP
+    val short = size.height < WidgetSizes.SQUARE_H
+    val side = if (wide || size.width >= WidgetSizes.ROOMY_DP) 16.dp else 12.dp
     Column(
         modifier = GlanceModifier.fillMaxSize()
             .appWidgetBackground()
             .background(GlanceTheme.colors.widgetBackground)
             .cornerRadius(20.dp)
-            .padding(horizontal = if (wide) 16.dp else 12.dp, vertical = if (size.height < WidgetSizes.SQUARE_H) 6.dp else 10.dp)
+            .padding(
+                // 16 dp where the rates have room for it; 12 dp below 210 dp, where "12.4 MB/s" twice needs the width
+                start = side,
+                end = side,
+                // less on top: the 32 dp refresh target already leaves 7 dp of air above its icon
+                top = if (short) 6.dp else 8.dp,
+                bottom = if (short) 6.dp else 12.dp,
+            )
             .clickable(actionStartActivity<MainActivity>()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -111,9 +123,9 @@ private fun Content(d: WidgetData) {
                 ctx.getString(R.string.widget_not_configured),
                 style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp),
             )
-            size.height < WidgetSizes.SQUARE_H -> if (wide) OneRow(d) else Tiny(d)
+            short -> if (wide) OneRow(d) else Tiny(d)
             size.width < WidgetSizes.MEDIUM_DP -> Full(ctx, d, wide = false, tall = tall, narrow = true)
-            else -> Full(ctx, d, wide, tall)
+            else -> Full(ctx, d, wide, tall, roomy = !wide && tall && size.width >= WidgetSizes.ROOMY_DP)
         }
     }
 }
@@ -162,7 +174,14 @@ private fun tempColor(c: Double?, online: Boolean): ColorProvider? = when {
 
 /** Everything from 2x2 up; [narrow] (2x2) stacks the rates and keeps two numbers. */
 @Composable
-private fun ColumnScope.Full(ctx: Context, d: WidgetData, wide: Boolean, tall: Boolean, narrow: Boolean = false) {
+private fun ColumnScope.Full(
+    ctx: Context,
+    d: WidgetData,
+    wide: Boolean,
+    tall: Boolean,
+    narrow: Boolean = false,
+    roomy: Boolean = false,
+) {
     val fg = GlanceTheme.colors.onSurface
     val dim = GlanceTheme.colors.onSurfaceVariant
     // header: signal, network (and operator when wide), the time of the values, refresh
@@ -219,35 +238,63 @@ private fun ColumnScope.Full(ctx: Context, d: WidgetData, wide: Boolean, tall: B
     }
     Spacer(GlanceModifier.defaultWeight())
     // the rates: a big number with a small unit
-    // under 250 dp each rate has about 78 dp at the narrowest (180 dp): "12.4 MB/s" fits at 17 sp
-    val big = if (wide && tall) 26 else if (wide) 22 else 17
+    // each rate gets half the width less padding: at 180 dp (78 dp each) "12.4 MB/s" fits at 17 sp, at 210 dp (93 dp) at 20 sp
+    val big = if (wide && tall) 26 else if (wide) 22 else if (roomy) 20 else 17
     if (narrow) {
         Rate(R.drawable.ic_arrow_down, d.down, d.online, GlanceTheme.colors.primary, 20, GlanceModifier)
         Rate(R.drawable.ic_arrow_up, d.up, d.online, GlanceTheme.colors.tertiary, 20, GlanceModifier)
     } else {
+        // download on the left edge, upload on the right one, like every other row
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Rate(R.drawable.ic_arrow_down, d.down, d.online, GlanceTheme.colors.primary, big, GlanceModifier.defaultWeight())
-            Rate(R.drawable.ic_arrow_up, d.up, d.online, GlanceTheme.colors.tertiary, big, GlanceModifier.defaultWeight())
+            Rate(R.drawable.ic_arrow_down, d.down, d.online, GlanceTheme.colors.primary, big, GlanceModifier)
+            Spacer(GlanceModifier.defaultWeight())
+            Rate(R.drawable.ic_arrow_up, d.up, d.online, GlanceTheme.colors.tertiary, big, GlanceModifier)
         }
     }
     Spacer(GlanceModifier.defaultWeight())
     // the numbers: clients, battery (else today's data), temperature; today's data as a fourth when wide
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        // labels over the numbers: three of them fit in 156 dp, "label value" on one line does not
+        // labels over the numbers: three of them fit in 148 dp, "label value" on one line does not
         val labels = !narrow
+        // first number on the left edge, last on the right, the gaps between them equal; 2x2 keeps two equal halves
+        val cell = if (narrow) GlanceModifier.defaultWeight() else GlanceModifier
+        val cells = mutableListOf<@Composable () -> Unit>()
         if (wide || (d.battery == null && !narrow)) {
-            Stat(ctx.getString(R.string.widget_today), Fmt.bytes(d.today), d.online, labels, GlanceModifier.defaultWeight())
+            cells += { Stat(ctx.getString(R.string.widget_today), Fmt.bytes(d.today), d.online, labels, cell) }
         }
         if (!narrow || d.battery == null) {
-            Stat(ctx.getString(R.string.widget_clients), d.clients?.toString() ?: "—", d.online, labels, GlanceModifier.defaultWeight())
+            cells += { Stat(ctx.getString(R.string.widget_clients), d.clients?.toString() ?: "—", d.online, labels, cell) }
         }
-        d.battery?.let { b -> BatteryStat(ctx, b, d, labels, GlanceModifier.defaultWeight()) }
+        d.battery?.let { b -> cells += { BatteryStat(ctx, b, d, labels, cell) } }
         val temp = d.soc ?: d.temp
-        Stat(
-            if (d.soc != null) "SoC" else ctx.getString(R.string.widget_temp),
-            Fmt.temp(temp), d.online, labels, GlanceModifier.defaultWeight(),
-            color = tempColor(temp, true),
-        )
+        cells += {
+            Stat(
+                if (d.soc != null) "SoC" else ctx.getString(R.string.widget_temp),
+                Fmt.temp(temp), d.online, labels, cell,
+                color = tempColor(temp, true),
+            )
+        }
+        cells.forEachIndexed { i, c ->
+            if (i > 0 && !narrow) Spacer(GlanceModifier.defaultWeight())
+            c()
+        }
+    }
+    if (roomy) {
+        // today's data is not among the three numbers here, so it goes in the footer with the cycle
+        Spacer(GlanceModifier.height(6.dp))
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Text(
+                ctx.getString(R.string.widget_today) + " " + Fmt.bytes(d.today),
+                style = TextStyle(color = dim, fontSize = 11.sp),
+                maxLines = 1,
+            )
+            Text(
+                ctx.getString(R.string.widget_cycle) + " " + Fmt.bytes(d.cycleUsed) + (d.cap?.let { " / " + Fmt.bytes(it) } ?: ""),
+                style = TextStyle(color = dim, fontSize = 11.sp, textAlign = TextAlign.End),
+                maxLines = 1,
+                modifier = GlanceModifier.defaultWeight().padding(start = 8.dp),
+            )
+        }
     }
     if (wide && tall) {
         Spacer(GlanceModifier.height(6.dp))
@@ -345,6 +392,7 @@ private object WidgetSizes {
     val SQUARE_H = StatusWidget.SQUARE.height
     val WIDE_DP = StatusWidget.WIDE.width
     val TALL_DP = StatusWidget.MEDIUM_TALL.height
+    val ROOMY_DP = StatusWidget.ROOMY.width
 }
 
 class RefreshAction : ActionCallback {

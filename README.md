@@ -38,8 +38,8 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
   Switches that can cut the phone's own link ask first. Numbers are edited in a dialog.
 * **Widget** (Glance, resizable), with a layout for each size: 2x1 shows the two rates; 4x1 signal, rates and SoC
   temperature on one line; 2x2 the network, rates, battery and SoC; from about 180 dp wide also the band, clients and
-  the time of the values; from 250 dp the operator and data today, and with the height for it the billing cycle and
-  RSRP. It refreshes in the
+  the time of the values; a tall one from 210 dp bigger rates and a footer with data today and the billing cycle; from
+  250 dp the operator and data today, and with the height for it the billing cycle and RSRP. It refreshes in the
   background every 15 minutes or more (WorkManager), at once from its refresh icon, and every 15 s while the app is open.
   Off the gateway's network it keeps the last values and says it is offline.
 * **Light and dark** (system, light or dark; Material You colors on Android 12+), and **languages**: English,
@@ -105,7 +105,7 @@ sends nothing the panel's own pages would not.
 
 ## Status
 
-0.5.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.5.1 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
 languages). The widget was placed on the Pixel launcher at 4x1, 2x2, 3x2 and 4x2 (dark), 4x1 and 4x2
 (light), and at 230 and 270 dp widths through a display density override, online, offline and refreshing. Not yet
