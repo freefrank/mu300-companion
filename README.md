@@ -36,10 +36,9 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
     power off.
 
   Switches that can cut the phone's own link ask first. Numbers are edited in a dialog.
-* **Widget** (Glance, resizable), with a layout for each size: 2x1 shows the two rates; 4x1 signal, rates and SoC
-  temperature on one line; 2x2 the network, rates, battery and SoC; from about 180 dp wide also the band, clients and
-  the time of the values; a tall one from 210 dp bigger rates and a footer with data today and the billing cycle; from
-  250 dp the operator and data today, and with the height for it the billing cycle and RSRP. It refreshes in the
+* **Widget** (Glance, resizable), laid out for its real size: one line (signal, rates, SoC temperature) when it is
+  one cell high, else the network, the rates as big as the width allows, clients, battery and SoC, and as room allows
+  the band, the time of the values, data today, the billing cycle and RSRP. It refreshes in the
   background every 15 minutes or more (WorkManager), at once from its refresh icon, and every 15 s while the app is open.
   Off the gateway's network it keeps the last values and says it is offline.
 * **Light and dark** (system, light or dark; Material You colors on Android 12+), and **languages**: English,
