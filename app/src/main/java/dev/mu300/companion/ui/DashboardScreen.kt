@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.mu300.companion.R
+import dev.mu300.companion.data.Client
 import dev.mu300.companion.data.Fmt
 import dev.mu300.companion.data.Status
 
@@ -57,9 +58,10 @@ fun DashboardScreen(live: LiveState, pad: PaddingValues) {
         item { SpeedCard(live) }
         item { CellCard(s) }
         item { TrafficCard(s) }
-        item { ClientsCard(s) }
-        item { TempCard(s) }
+        // temperatures and battery before the client list, which can be long
+        item { TempCard(s, live.batteryTemp) }
         s.power?.takeIf { it.present }?.let { item { BatteryCard(s) } }
+        item { ClientsCard(s) }
         item { SystemCard(s, live.cpuPct) }
     }
 }
@@ -122,7 +124,7 @@ private fun CellCard(s: Status) {
             Metric("RSRP", Fmt.dbm(c?.rsrp), Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
-        InfoRow(stringResource(R.string.operator), listOfNotNull(c?.operator, c?.plmn).joinToString(" · ").ifEmpty { null })
+        InfoRow(stringResource(R.string.operator), listOfNotNull(c?.operator?.let { Fmt.operator(it) }, c?.plmn).joinToString(" · ").ifEmpty { null })
         InfoRow(stringResource(R.string.mobile_data), if (s.wan.up) stringResource(R.string.connected) else stringResource(R.string.disconnected))
         MoreDetails {
             InfoRow("RSRQ / SINR", "${Fmt.db(c?.rsrq)} / ${Fmt.db(c?.sinr)}")
@@ -197,37 +199,34 @@ private fun ClientsCard(s: Status) {
             Spacer(Modifier.height(6.dp))
             HorizontalDivider()
         }
-        w.clients.forEach { c ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Text(c.host ?: c.ip ?: c.mac, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    listOfNotNull(
-                        // the title is the name, else the address, else the MAC: not repeated below
-                        c.ip.takeIf { c.host != null }, c.mac.takeIf { c.host != null || c.ip != null },
-                        c.signal?.let { "$it dBm" }, c.rx?.let { "↓$it" }, c.tx?.let { "↑$it" }, c.connected,
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        // the first few, the rest under "More"
+        w.clients.take(CLIENTS_SHOWN).forEach { ClientRow(it) }
+        if (w.clients.size > CLIENTS_SHOWN) MoreDetails { w.clients.drop(CLIENTS_SHOWN).forEach { ClientRow(it) } }
+    }
+}
+
+private const val CLIENTS_SHOWN = 3
+
+@Composable
+private fun ClientRow(c: Client) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(c.host ?: c.ip ?: c.mac, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            listOfNotNull(
+                // the title is the name, else the address, else the MAC: not repeated below
+                c.ip.takeIf { c.host != null }, c.mac.takeIf { c.host != null || c.ip != null },
+                c.signal?.let { "$it dBm" }, c.rx?.let { "↓$it" }, c.tx?.let { "↑$it" }, c.connected,
+            ).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-private fun TempCard(s: Status) {
-    val t = s.temps
-    SectionCard(stringResource(R.string.card_temps), Icons.Filled.Thermostat) {
-        Row(Modifier.fillMaxWidth()) {
-            Metric("SoC", Fmt.temp(t.soc), Modifier.weight(1f))
-            Metric("CPU", Fmt.temp(t.cpu), Modifier.weight(1f))
-            Metric(stringResource(R.string.modem), Fmt.temp(t.modem), Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Metric(stringResource(R.string.board), Fmt.temp(t.board), Modifier.weight(1f))
-            Metric(stringResource(R.string.hottest), Fmt.temp(t.hottest), Modifier.weight(2f))
-        }
+private fun TempCard(s: Status, batteryTemp: Double?) {
+    SectionCard(stringResource(R.string.card_temps), Icons.Filled.Thermostat, trailing = { HottestBadge(s) }) {
+        TempGrid(s, batteryTemp, battery = s.power?.present == true)
     }
 }
 

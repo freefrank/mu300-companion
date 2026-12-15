@@ -3,6 +3,13 @@ package dev.mu300.companion.widget
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.glance.ColorFilter
+import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.color.ColorProvider
+import androidx.glance.layout.Box
+import androidx.glance.layout.ColumnScope
+import dev.mu300.companion.data.Cooling
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,7 +55,9 @@ import java.util.Date
 
 class StatusWidget : GlanceAppWidget() {
 
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
+    // Glance composes once per size below and the launcher shows the largest that fits: a check in Content can only
+    // tell these sizes apart, so each layout below has a size of its own
+    override val sizeMode = SizeMode.Responsive(setOf(TINY, ROW, SQUARE, MEDIUM, MEDIUM_TALL, WIDE, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
@@ -61,127 +70,277 @@ class StatusWidget : GlanceAppWidget() {
     }
 
     companion object {
-        val SMALL = DpSize(110.dp, 48.dp)
+        /** Two rates, one under the other (2x1). */
+        val TINY = DpSize(110.dp, 48.dp)
+        /** One line: signal, rates, temperature (4x1). */
+        val ROW = DpSize(250.dp, 48.dp)
+        /** Network, the rates one under the other, two numbers (2x2). */
+        val SQUARE = DpSize(140.dp, 110.dp)
+        /** Network, rates, three numbers (a small 3x2). */
         val MEDIUM = DpSize(180.dp, 110.dp)
-        val LARGE = DpSize(250.dp, 160.dp)
+        /** The same with labels over the numbers and more room (a tall 3x2). */
+        val MEDIUM_TALL = DpSize(180.dp, 140.dp)
+        /** Operator in the header, four numbers (4x2 on most launchers, and 3x2 on large phones). */
+        val WIDE = DpSize(250.dp, 110.dp)
+        /** All of it, with the billing cycle and RSRP in a footer (4x2 and larger). */
+        val LARGE = DpSize(250.dp, 150.dp)
     }
 }
+
+/** Amber for a reading near thermal-guard's alarm or a low battery, on the light and the dark widget. */
+private val Warn = ColorProvider(day = Color(0xFF925100), night = Color(0xFFFFB95C))
 
 @Composable
 private fun Content(d: WidgetData) {
     // the app's own language also below Android 13, where per-app locales do not reach widgets
     val ctx = Appearance.localized(LocalContext.current)
     val size = LocalSize.current
-    val fg = GlanceTheme.colors.onSurface
-    val dim = GlanceTheme.colors.onSurfaceVariant
-    val accent = GlanceTheme.colors.primary
+    val wide = size.width >= WidgetSizes.WIDE_DP
+    val tall = size.height >= WidgetSizes.TALL_DP
     Column(
         modifier = GlanceModifier.fillMaxSize()
+            .appWidgetBackground()
             .background(GlanceTheme.colors.widgetBackground)
-            .cornerRadius(16.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .cornerRadius(20.dp)
+            .padding(horizontal = if (wide) 16.dp else 12.dp, vertical = if (size.height < WidgetSizes.SQUARE_H) 6.dp else 10.dp)
             .clickable(actionStartActivity<MainActivity>()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!d.configured) {
-            Text(ctx.getString(R.string.widget_not_configured), style = TextStyle(color = fg, fontSize = 13.sp))
-            return@Column
+        when {
+            !d.configured -> Text(
+                ctx.getString(R.string.widget_not_configured),
+                style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp),
+            )
+            size.height < WidgetSizes.SQUARE_H -> if (wide) OneRow(d) else Tiny(d)
+            size.width < WidgetSizes.MEDIUM_DP -> Full(ctx, d, wide = false, tall = tall, narrow = true)
+            else -> Full(ctx, d, wide, tall)
         }
-        // rows by the room there is (16 dp padding; header ~18, rates ~24, a stat row ~32, the time ~14 dp)
-        val h = size.height
-        val w = size.width
-        val header = h >= 100.dp && w >= 160.dp
-        val stats = h >= 80.dp
-        val updated = h >= 130.dp
-        val extra = h >= 170.dp
-        val big = h >= 100.dp
-        if (header) {
-            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    listOfNotNull(d.rat, d.band, d.operator).joinToString(" · ").ifEmpty { d.name ?: "MU300" },
-                    style = TextStyle(color = accent, fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                    maxLines = 1,
-                    modifier = GlanceModifier.defaultWeight(),
-                )
-                Text(
-                    if (d.online) bars(d.bars) else ctx.getString(R.string.widget_offline),
-                    style = TextStyle(color = if (d.online) accent else dim, fontSize = 12.sp),
-                )
-                Spacer(GlanceModifier.width(6.dp))
-                Image(
-                    provider = ImageProvider(R.drawable.ic_refresh),
-                    contentDescription = ctx.getString(R.string.refresh),
-                    modifier = GlanceModifier.size(20.dp).clickable(actionRunCallback<RefreshAction>()),
-                    colorFilter = androidx.glance.ColorFilter.tint(dim),
-                )
-            }
-            Spacer(GlanceModifier.height(4.dp))
+    }
+}
+
+/** 2x1: the two rates, one under the other. */
+@Composable
+private fun Tiny(d: WidgetData) {
+    Rate(R.drawable.ic_arrow_down, d.down, d.online, GlanceTheme.colors.primary, 16, GlanceModifier)
+    Spacer(GlanceModifier.height(2.dp))
+    Rate(R.drawable.ic_arrow_up, d.up, d.online, GlanceTheme.colors.tertiary, 16, GlanceModifier)
+}
+
+/** 4x1: signal, both rates and the temperature on one line. */
+@Composable
+private fun OneRow(d: WidgetData) {
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (d.online) {
+            Image(
+                provider = ImageProvider(SIGNAL[d.bars.coerceIn(0, 4)]),
+                contentDescription = null,
+                modifier = GlanceModifier.size(18.dp, 16.dp),
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+            )
+            Spacer(GlanceModifier.width(10.dp))
         }
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // the full "12.4 MB/s" fits from about 250 dp; narrower widgets get "12.4M"
-            val short = w < 250.dp
-            val color = if (d.online) fg else dim
-            Rate("↓", d.down, short, color, accent, if (big) 20 else 16, GlanceModifier.defaultWeight())
-            Rate("↑", d.up, short, color, accent, if (big) 20 else 16, GlanceModifier.defaultWeight())
+        Rate(R.drawable.ic_arrow_down, d.down, d.online, GlanceTheme.colors.primary, 18, GlanceModifier.defaultWeight())
+        Rate(R.drawable.ic_arrow_up, d.up, d.online, GlanceTheme.colors.tertiary, 18, GlanceModifier.defaultWeight())
+        val temp = d.soc ?: d.temp
+        Text(
+            Fmt.temp(temp),
+            style = TextStyle(color = tempColor(temp, d.online) ?: GlanceTheme.colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun tempColor(c: Double?, online: Boolean): ColorProvider? = when {
+    !online -> GlanceTheme.colors.onSurfaceVariant
+    else -> when (Cooling.chipLevel(c)) {
+        Cooling.Level.HOT -> GlanceTheme.colors.error
+        Cooling.Level.WARN -> Warn
+        Cooling.Level.OK -> null
+    }
+}
+
+/** Everything from 2x2 up; [narrow] (2x2) stacks the rates and keeps two numbers. */
+@Composable
+private fun ColumnScope.Full(ctx: Context, d: WidgetData, wide: Boolean, tall: Boolean, narrow: Boolean = false) {
+    val fg = GlanceTheme.colors.onSurface
+    val dim = GlanceTheme.colors.onSurfaceVariant
+    // header: signal, network (and operator when wide), the time of the values, refresh
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (d.online) {
+            Image(
+                provider = ImageProvider(SIGNAL[d.bars.coerceIn(0, 4)]),
+                contentDescription = null,
+                modifier = GlanceModifier.size(18.dp, 16.dp),
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+            )
+            Spacer(GlanceModifier.width(8.dp))
         }
-        if (stats) {
-            Spacer(GlanceModifier.height(6.dp))
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                // two columns under 200 dp, three under 280, the battery as a fourth after that
-                if (w >= 200.dp) {
-                    Stat(ctx.getString(R.string.widget_today), Fmt.bytes(d.today), fg, dim, GlanceModifier.defaultWeight())
-                }
-                Stat(ctx.getString(R.string.widget_clients), d.clients?.toString() ?: "--", fg, dim, GlanceModifier.defaultWeight())
-                Stat(ctx.getString(R.string.widget_temp), Fmt.temp(d.temp), fg, dim, GlanceModifier.defaultWeight())
-                if (w >= 280.dp && d.battery != null) {
-                    Stat(
-                        ctx.getString(R.string.widget_battery),
-                        "${d.battery}%" + if (d.charging) "⚡" else "",
-                        fg, dim, GlanceModifier.defaultWeight(),
-                    )
-                }
-            }
-        }
-        if (extra) {
-            Spacer(GlanceModifier.height(6.dp))
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                Stat(
-                    ctx.getString(R.string.widget_cycle),
-                    Fmt.bytes(d.cycleUsed) + (d.cap?.let { " / " + Fmt.bytes(it) } ?: ""),
-                    fg, dim, GlanceModifier.defaultWeight(),
-                )
-                Stat("RSRP", Fmt.dbm(d.rsrp), fg, dim, GlanceModifier.defaultWeight())
-            }
-        }
-        if (updated && (d.updatedAt > 0 || d.refreshing)) {
-            Spacer(GlanceModifier.height(2.dp))
+        val network = (if (narrow) listOfNotNull(d.rat) else listOfNotNull(d.rat, d.band)).joinToString(" · ").ifEmpty { d.name ?: "MU300" }
+        Text(
+            if (d.online) network else ctx.getString(R.string.widget_offline),
+            style = TextStyle(
+                color = if (d.online) fg else GlanceTheme.colors.error,
+                fontSize = 13.sp, fontWeight = FontWeight.Medium,
+            ),
+            maxLines = 1,
+        )
+        if (wide && d.online && d.operator != null) {
             Text(
-                if (d.refreshing) ctx.getString(R.string.widget_refreshing)
-                else ctx.getString(R.string.widget_updated, DateFormat.getTimeFormat(ctx).format(Date(d.updatedAt))),
-                style = TextStyle(color = dim, fontSize = 10.sp),
+                "  " + Fmt.operator(d.operator),
+                style = TextStyle(color = dim, fontSize = 12.sp),
                 maxLines = 1,
+            )
+        }
+        Spacer(GlanceModifier.defaultWeight())
+        val time = when {
+            d.refreshing -> ctx.getString(R.string.widget_refreshing)
+            d.updatedAt > 0 -> DateFormat.getTimeFormat(ctx).format(Date(d.updatedAt))
+            else -> null
+        }
+        if (time != null && !narrow) {
+            Text(time, style = TextStyle(color = dim, fontSize = 11.sp), maxLines = 1, modifier = GlanceModifier.padding(start = 8.dp))
+        }
+        // a 32 dp target around the 18 dp icon, so a tap near it does not open the app instead
+        Box(
+            modifier = GlanceModifier.size(32.dp).clickable(actionRunCallback<RefreshAction>()),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_refresh),
+                contentDescription = ctx.getString(R.string.refresh),
+                modifier = GlanceModifier.size(18.dp),
+                colorFilter = ColorFilter.tint(dim),
+            )
+        }
+    }
+    Spacer(GlanceModifier.defaultWeight())
+    // the rates: a big number with a small unit
+    val big = if (wide && tall) 26 else if (wide || tall) 22 else 18
+    if (narrow) {
+        Rate(R.drawable.ic_arrow_down, d.down, d.online, GlanceTheme.colors.primary, 20, GlanceModifier)
+        Rate(R.drawable.ic_arrow_up, d.up, d.online, GlanceTheme.colors.tertiary, 20, GlanceModifier)
+    } else {
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Rate(R.drawable.ic_arrow_down, d.down, d.online, GlanceTheme.colors.primary, big, GlanceModifier.defaultWeight())
+            Rate(R.drawable.ic_arrow_up, d.up, d.online, GlanceTheme.colors.tertiary, big, GlanceModifier.defaultWeight())
+        }
+    }
+    Spacer(GlanceModifier.defaultWeight())
+    // the numbers: clients, battery (else today's data), temperature; today's data as a fourth when wide
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        val labels = tall || wide
+        if (wide || (d.battery == null && !narrow)) {
+            Stat(ctx.getString(R.string.widget_today), Fmt.bytes(d.today), d.online, labels, GlanceModifier.defaultWeight())
+        }
+        if (!narrow || d.battery == null) {
+            Stat(ctx.getString(R.string.widget_clients), d.clients?.toString() ?: "—", d.online, labels, GlanceModifier.defaultWeight())
+        }
+        d.battery?.let { b -> BatteryStat(ctx, b, d, labels, GlanceModifier.defaultWeight()) }
+        val temp = d.soc ?: d.temp
+        Stat(
+            if (d.soc != null) "SoC" else ctx.getString(R.string.widget_temp),
+            Fmt.temp(temp), d.online, labels, GlanceModifier.defaultWeight(),
+            color = tempColor(temp, true),
+        )
+    }
+    if (wide && tall) {
+        Spacer(GlanceModifier.height(6.dp))
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Text(
+                ctx.getString(R.string.widget_cycle) + " " + Fmt.bytes(d.cycleUsed) + (d.cap?.let { " / " + Fmt.bytes(it) } ?: ""),
+                style = TextStyle(color = dim, fontSize = 11.sp),
+                maxLines = 1,
+                modifier = GlanceModifier.defaultWeight(),
+            )
+            if (d.online && d.rsrp != null) Text(Fmt.dbm(d.rsrp), style = TextStyle(color = dim, fontSize = 11.sp), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Rate(icon: Int, v: Double?, online: Boolean, tint: ColorProvider, size: Int, modifier: GlanceModifier) {
+    // a rate from before the device went away is not a rate now
+    val (num, unit) = Fmt.rateParts(if (online) v else null)
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            provider = ImageProvider(icon),
+            contentDescription = null,
+            modifier = GlanceModifier.size((size * 0.7f).dp),
+            colorFilter = ColorFilter.tint(if (online) tint else GlanceTheme.colors.onSurfaceVariant),
+        )
+        Spacer(GlanceModifier.width(3.dp))
+        Text(
+            num,
+            style = TextStyle(
+                color = if (online) GlanceTheme.colors.onSurface else GlanceTheme.colors.onSurfaceVariant,
+                fontSize = size.sp, fontWeight = FontWeight.Bold,
+            ),
+            maxLines = 1,
+        )
+        if (unit.isNotEmpty()) {
+            Spacer(GlanceModifier.width(3.dp))
+            Text(unit, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = (size / 2 + 2).sp), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Stat(
+    label: String,
+    value: String,
+    online: Boolean,
+    withLabel: Boolean,
+    modifier: GlanceModifier,
+    color: ColorProvider? = null,
+) {
+    val fg = if (!online) GlanceTheme.colors.onSurfaceVariant else color ?: GlanceTheme.colors.onSurface
+    if (withLabel) {
+        Column(modifier = modifier) {
+            Text(label, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp), maxLines = 1)
+            Text(value, style = TextStyle(color = fg, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        }
+    } else {
+        // a small widget: "label value" on one line
+        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+            Text(label + " ", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp), maxLines = 1)
+            Text(value, style = TextStyle(color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun BatteryStat(ctx: Context, b: Int, d: WidgetData, withLabel: Boolean, modifier: GlanceModifier) {
+    val low = when {
+        d.charging || d.full -> null
+        b <= 10 -> GlanceTheme.colors.error
+        b <= 20 -> Warn
+        else -> null
+    }
+    Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
+        Stat(ctx.getString(R.string.widget_battery), "$b%", d.online, withLabel, GlanceModifier, color = low)
+        if (d.charging) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_bolt),
+                contentDescription = ctx.getString(R.string.bat_charging),
+                modifier = GlanceModifier.size(16.dp),
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
             )
         }
     }
 }
 
-@Composable
-private fun Rate(arrow: String, v: Double?, short: Boolean, fg: ColorProvider, accent: ColorProvider, size: Int, modifier: GlanceModifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(arrow, style = TextStyle(color = accent, fontSize = size.sp, fontWeight = FontWeight.Bold))
-        Text(if (short) Fmt.rateShort(v) else Fmt.rate(v), style = TextStyle(color = fg, fontSize = size.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-    }
-}
+private val SIGNAL = intArrayOf(
+    R.drawable.ic_signal_0, R.drawable.ic_signal_1, R.drawable.ic_signal_2, R.drawable.ic_signal_3, R.drawable.ic_signal_4,
+)
 
-@Composable
-private fun Stat(label: String, value: String, fg: ColorProvider, dim: ColorProvider, modifier: GlanceModifier) {
-    Column(modifier = modifier) {
-        Text(label, style = TextStyle(color = dim, fontSize = 10.sp), maxLines = 1)
-        Text(value, style = TextStyle(color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
-    }
+/** The size thresholds of the layouts, the same numbers as the sizes in [StatusWidget]. */
+private object WidgetSizes {
+    val MEDIUM_DP = StatusWidget.MEDIUM.width
+    val SQUARE_H = StatusWidget.SQUARE.height
+    val WIDE_DP = StatusWidget.WIDE.width
+    val TALL_DP = StatusWidget.MEDIUM_TALL.height
 }
-
-private fun bars(n: Int): String = "▂▄▆█".take(n.coerceIn(0, 4)).padEnd(4, '·')
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {

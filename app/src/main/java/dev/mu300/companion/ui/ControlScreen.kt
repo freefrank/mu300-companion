@@ -70,13 +70,6 @@ internal data class Confirm(val title: String, val text: String, val action: () 
 @Composable
 fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: PaddingValues, section: Int, onSection: (Int) -> Unit) {
     LaunchedEffect(Unit) { vm.loadControls() }
-    // the battery temperature comes with power_get only: read again while this screen is open
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(30_000)
-            vm.reloadPower()
-        }
-    }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     val ask: (Confirm) -> Unit = { confirm = it }
 

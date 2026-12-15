@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="16dp" android:viewportWidth="18" android:viewportHeight="16">
+    <!-- 3 of 4 bars lit; tinted by the widget, the unlit ones keep 30 % alpha -->
+    <path android:fillColor="#FF000000" android:fillAlpha="1" android:pathData="M0,12h3v4h-3z" />
+    <path android:fillColor="#FF000000" android:fillAlpha="1" android:pathData="M5,8h3v8h-3z" />
+    <path android:fillColor="#FF000000" android:fillAlpha="1" android:pathData="M10,4h3v12h-3z" />
+    <path android:fillColor="#FF000000" android:fillAlpha="0.3" android:pathData="M15,0h3v16h-3z" />
+</vector>

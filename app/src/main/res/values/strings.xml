@@ -165,7 +165,6 @@
     <string name="widget_clients">Clients</string>
     <string name="widget_temp">Temp</string>
     <string name="widget_battery">Battery</string>
-    <string name="widget_updated">Updated %1$s</string>
     <string name="err_no_browser">No browser to open the web panel with</string>
     <string name="trust_new_cert">Trust the new certificate and log in</string>
     <string name="widget_refreshing">Refreshing…</string>
@@ -258,4 +257,8 @@
     <string name="loading">Loading…</string>
     <string name="cool_tip">The 5G modem is the main heat source: 4G only or EN-DC off helps most.</string>
     <string name="charge_custom">Other</string>
+    <string name="offline">Offline</string>
+    <string name="offline_since">Offline · last update %1$s</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
 </resources>

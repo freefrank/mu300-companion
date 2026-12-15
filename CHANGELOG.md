@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 - 2026-12-15
+
+- Widget redesigned. Each size has a layout of its own (2x1, 4x1, 2x2, 3x2, 4x2 and larger), filling the widget
+  instead of a block centered in empty space. Before, the battery, billing cycle and RSRP never appeared, because the
+  widget only ever saw three sizes.
+- Widget rates as a big number with a small unit ("766 B/s", "1.6 KB/s"); signal bars, arrows and the charging mark as
+  icons; the time of the values in the header and a larger refresh target; the SoC temperature labeled and marked amber
+  or red near thermal-guard's alarm, a low battery likewise; download and upload in two colors. The widget picker's
+  preview matches the widget.
+- Temperatures: one card, the same on Status and under Control > Power, with SoC, CPU, modem, board and the battery,
+  and the hottest zone in its title; each reading amber from 75 °C (battery 45 °C) and red at 85 °C (battery 50 °C).
+  The battery temperature (`power_get`) is now read on Status too, every 20 s while the app is open.
+- Status: temperatures and battery come before the client list, which shows three clients and folds the rest under
+  "More". Operator names in capitals are shown in title case.
+- The top bar says "Offline" with the time of the last reading when the gateway cannot be reached, instead of old
+  rates and signal.
+- The password field's show/hide button has a label for screen readers. "Modem" reads 基带 in Chinese.
+
 ## 0.4.0 - 2026-12-11
 
 - Control: reorganized. Mobile data, hotspot, roaming and radio are quick tiles on top; the rest is split into four

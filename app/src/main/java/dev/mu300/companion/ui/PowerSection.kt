@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.DeveloperBoard
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -38,25 +38,18 @@ import org.json.JSONObject
 
 /** Power and heat: the temperatures with the cooling preset, the power profile and charge limit, the CPU. */
 internal fun LazyListScope.power(vm: MainViewModel, live: LiveState, c: ControlState, ask: (Confirm) -> Unit) {
-    item { HeatCard(vm, live.status, c, ask) }
+    item { HeatCard(vm, live, c, ask) }
     c.power?.takeIf { it.has("conf") }?.let { pw -> item { PowerCard(vm, live.status, c, pw) } }
     c.cpu?.str("profile")?.let { profile -> item { CpuCard(vm, c, profile) } }
 }
 
 @Composable
-private fun HeatCard(vm: MainViewModel, s: Status?, c: ControlState, ask: (Confirm) -> Unit) {
+private fun HeatCard(vm: MainViewModel, live: LiveState, c: ControlState, ask: (Confirm) -> Unit) {
+    val s = live.status
     val battery = Cooling.hasBattery(c.power) || s?.power?.present == true
-    SectionCard(stringResource(R.string.card_temps), Icons.Filled.AcUnit) {
-        Row(Modifier.fillMaxWidth()) {
-            TempMetric("SoC", s?.temps?.let { it.soc ?: it.cpu }, Cooling.SOC_WARN, Cooling.SOC_HOT, Modifier.weight(1f))
-            TempMetric(stringResource(R.string.modem), s?.temps?.modem, Cooling.SOC_WARN, Cooling.SOC_HOT, Modifier.weight(1f))
-            if (battery) {
-                TempMetric(
-                    stringResource(R.string.card_battery), Cooling.batteryTemp(c.power),
-                    Cooling.BATTERY_WARN, Cooling.BATTERY_HOT, Modifier.weight(1f),
-                )
-            }
-        }
+    // the same temperatures as on Status (Thermostat icon there too), then what to do about them
+    SectionCard(stringResource(R.string.card_temps), Icons.Filled.Thermostat, trailing = { HottestBadge(s) }) {
+        TempGrid(s, live.batteryTemp ?: Cooling.batteryTemp(c.power), battery)
         if (battery) chargingLine(s, c.power)?.let { Hint(it) }
         Hint(stringResource(R.string.cool_tip))
         Spacer(Modifier.height(8.dp))
@@ -186,22 +179,6 @@ internal fun ModeCard(vm: MainViewModel, c: ControlState, ask: (Confirm) -> Unit
         }
     }
 }
-
-@Composable
-private fun TempMetric(label: String, value: Double?, warn: Double, hot: Double, modifier: Modifier) {
-    val color = when {
-        value == null -> MaterialTheme.colorScheme.onSurface
-        value >= hot -> MaterialTheme.colorScheme.error
-        value >= warn -> WarnColor
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(Fmt.temp(value), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
-    }
-}
-
-private val WarnColor = Color(0xFFE08A00)
 
 @Composable
 private fun chargingLine(s: Status?, power: JSONObject?): String? {

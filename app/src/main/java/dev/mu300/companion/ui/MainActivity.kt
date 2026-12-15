@@ -95,7 +95,7 @@ private fun MainScaffold(vm: MainViewModel, onDynamicChange: (Boolean) -> Unit) 
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
-                            live.status?.cell?.let {
+                            live.status?.cell?.takeIf { live.error == null }?.let {
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     if (it.radioOn == false) stringResource(R.string.radio_off) else Fmt.ratLabel(it),
@@ -104,17 +104,35 @@ private fun MainScaffold(vm: MainViewModel, onDynamicChange: (Boolean) -> Unit) 
                                 )
                             }
                         }
-                        // live rates on every tab, refreshed every second
-                        Text(
-                            "↓ ${Fmt.rate(live.down)}   ↑ ${Fmt.rate(live.up)}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
+                        // live rates on every tab, refreshed every second; offline, when the values are from
+                        if (live.error == null) {
+                            Text(
+                                "↓ ${Fmt.rate(live.down)}   ↑ ${Fmt.rate(live.up)}",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        } else {
+                            Text(
+                                if (live.updatedAt > 0) {
+                                    stringResource(
+                                        R.string.offline_since,
+                                        android.text.format.DateFormat.getTimeFormat(androidx.compose.ui.platform.LocalContext.current)
+                                            .format(java.util.Date(live.updatedAt)),
+                                    )
+                                } else stringResource(R.string.offline),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.error,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 },
-                actions = { live.status?.cell?.let { SignalBars(Fmt.bars(it.rsrp)); Spacer(Modifier.width(16.dp)) } },
+                actions = {
+                    live.status?.cell?.takeIf { live.error == null }?.let { SignalBars(Fmt.bars(it.rsrp)); Spacer(Modifier.width(16.dp)) }
+                },
             )
         },
         bottomBar = {

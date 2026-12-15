@@ -138,7 +138,10 @@ fun LoginScreen(state: LoginState, vm: MainViewModel) {
                 keyboardActions = KeyboardActions(onGo = { vm.connect() }),
                 trailingIcon = {
                     IconButton(onClick = { showPw = !showPw }) {
-                        Icon(if (showPw) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null)
+                        Icon(
+                            if (showPw) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            stringResource(if (showPw) R.string.hide_password else R.string.show_password),
+                        )
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),

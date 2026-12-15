@@ -127,6 +127,17 @@ class CoolingTest {
     }
 
     @Test
+    fun temperatureLevels() {
+        assertEquals(Cooling.Level.OK, Cooling.chipLevel(null))
+        assertEquals(Cooling.Level.OK, Cooling.chipLevel(74.9))
+        assertEquals(Cooling.Level.WARN, Cooling.chipLevel(75.0))
+        assertEquals(Cooling.Level.HOT, Cooling.chipLevel(85.0))
+        assertEquals(Cooling.Level.OK, Cooling.batteryLevel(44.9))
+        assertEquals(Cooling.Level.WARN, Cooling.batteryLevel(47.2))
+        assertEquals(Cooling.Level.HOT, Cooling.batteryLevel(50.0))
+    }
+
+    @Test
     fun showsTheChange() {
         val before = 100L
         assertTrue(Cooling.shows("mode", "4g", LockState("4g", true, 101, false, null), before))
