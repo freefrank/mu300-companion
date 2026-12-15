@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 - 2026-12-15
+
+- Widget laid out for its real size instead of the nearest of a few fixed sizes. The rates are as big as the width
+  allows; the header, numbers and footer grow with the height; the numbers never get as big as the rates. No more
+  bands of empty space between the rows.
+- Widget rows line up on both edges: download on the left and upload on the right, the first number on the left edge
+  and the last on the right, with even gaps between them. Margins are the same on all four sides.
+- Widget text that does not fit is left out rather than cut: the band, the operator, the billing cycle or its cap.
+
 ## 0.5.0 - 2026-12-15
 
 - Widget redesigned. Each size has a layout of its own (2x1, 4x1, 2x2, 3x2, 4x2 and larger), filling the widget
