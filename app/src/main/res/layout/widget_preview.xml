@@ -1,27 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- the widget picker's picture of the widget: the same rows as the 4x2 widget, in its dark colors -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_preview_bg"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="10dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_signal_3"
+            android:tint="#A8C7FA"
+            android:importantForAccessibility="no"
+            tools:ignore="UseAppTint" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="5G SA · n78"
+            android:textColor="#E3E2E6"
+            android:textSize="13sp" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="14:32"
+            android:textColor="#C4C6D0"
+            android:textSize="11sp" />
+    </LinearLayout>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="bottom"
+        android:orientation="horizontal">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="↓ 12.4 MB/s"
+            android:textColor="#E3E2E6"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="↑ 1.6 MB/s"
+            android:textColor="#E3E2E6"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="5G NSA · n78"
-        android:textColor="#006A60"
-        android:textSize="12sp" />
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="↓ 12.4 MB/s   ↑ 1.32 MB/s"
-        android:textColor="#171D1B"
-        android:textSize="18sp"
-        android:textStyle="bold" />
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="3.21 GB · 4 · 46.5°C"
-        android:textColor="#3F4946"
+        android:text="3.21 GB   ·   4   ·   82%   ·   43.7°C"
+        android:textColor="#C4C6D0"
         android:textSize="13sp" />
 </LinearLayout>

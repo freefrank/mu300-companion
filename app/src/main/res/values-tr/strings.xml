@@ -157,7 +157,6 @@
     <string name="widget_clients">İstemci</string>
     <string name="widget_temp">Sıcaklık</string>
     <string name="widget_battery">Pil</string>
-    <string name="widget_updated">Güncellendi %1$s</string>
     <string name="err_no_browser">Web panelini açacak tarayıcı yok</string>
     <string name="trust_new_cert">Yeni sertifikaya güven ve giriş yap</string>
     <string name="widget_refreshing">Yenileniyor…</string>
@@ -250,4 +249,8 @@
     <string name="loading">Yükleniyor…</string>
     <string name="cool_tip">Ana ısı kaynağı 5G modemdir: yalnızca 4G veya EN-DC kapalı en çok işe yarar.</string>
     <string name="charge_custom">Diğer</string>
+    <string name="offline">Çevrimdışı</string>
+    <string name="offline_since">Çevrimdışı · son güncelleme %1$s</string>
+    <string name="show_password">Parolayı göster</string>
+    <string name="hide_password">Parolayı gizle</string>
 </resources>

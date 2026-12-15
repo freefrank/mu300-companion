@@ -56,7 +56,7 @@
     <string name="channel">信道</string>
     <string name="dhcp_leases">DHCP 租约</string>
     <string name="card_temps">温度</string>
-    <string name="modem">调制解调器</string>
+    <string name="modem">基带</string>
     <string name="board">主板</string>
     <string name="hottest">最高</string>
     <string name="card_battery">电池</string>
@@ -157,7 +157,6 @@
     <string name="widget_clients">客户端</string>
     <string name="widget_temp">温度</string>
     <string name="widget_battery">电池</string>
-    <string name="widget_updated">更新于 %1$s</string>
     <string name="err_no_browser">没有可以打开 Web 面板的浏览器</string>
     <string name="trust_new_cert">信任新证书并登录</string>
     <string name="widget_refreshing">正在刷新…</string>
@@ -250,4 +249,8 @@
     <string name="loading">正在读取…</string>
     <string name="cool_tip">5G 基带是主要热源：只用 4G 或关闭 EN-DC 降温最明显。</string>
     <string name="charge_custom">自定义</string>
+    <string name="offline">离线</string>
+    <string name="offline_since">离线 · 上次更新 %1$s</string>
+    <string name="show_password">显示密码</string>
+    <string name="hide_password">隐藏密码</string>
 </resources>

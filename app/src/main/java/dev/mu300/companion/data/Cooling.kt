@@ -49,6 +49,21 @@ object Cooling {
     const val BATTERY_HOT = 50.0
     const val BATTERY_WARN = 45.0
 
+    /** How close a reading is to thermal-guard's alarm. */
+    enum class Level { OK, WARN, HOT }
+
+    /** The level of a chip reading (SoC, CPU, modem, board, hottest): thermal-guard alarms on any zone at 85 °C. */
+    fun chipLevel(c: Double?): Level = level(c, SOC_WARN, SOC_HOT)
+
+    fun batteryLevel(c: Double?): Level = level(c, BATTERY_WARN, BATTERY_HOT)
+
+    private fun level(c: Double?, warn: Double, hot: Double) = when {
+        c == null -> Level.OK
+        c >= hot -> Level.HOT
+        c >= warn -> Level.WARN
+        else -> Level.OK
+    }
+
     private val JOB_ID = Regex("[A-Za-z0-9]{10}")
 
     fun lock(o: JSONObject): LockState {

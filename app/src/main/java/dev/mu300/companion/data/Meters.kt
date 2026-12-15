@@ -61,18 +61,26 @@ object Fmt {
 
     fun rate(bps: Double?): String = if (bps == null) "--" else bytes(bps.toLong()) + "/s"
 
-    /** A compact rate for the widget: "1.2M", "830K". */
-    fun rateShort(bps: Double?): String {
-        if (bps == null) return "--"
+    /** A rate as number and unit, for the widget's big number with a small unit: "766" "B/s", "1.6" "KB/s", "129" "MB/s". */
+    fun rateParts(bps: Double?): Pair<String, String> {
+        if (bps == null) return "—" to ""
         var d = bps
         var u = 0
-        val units = arrayOf("B", "K", "M", "G")
-        while (d >= 1024 && u < units.size - 1) {
+        while (d >= 1024 && u < UNITS.size - 1) {
             d /= 1024; u++
         }
-        val s = if (u == 0 || d >= 100) "%.0f" else "%.1f"
-        return String.format(Locale.ROOT, s, d) + units[u]
+        // a value that rounds up to 1024 reads as the next unit
+        if (u > 0 && d >= 999.5 && u < UNITS.size - 1) {
+            d /= 1024; u++
+        }
+        val s = if (u == 0 || d >= 99.95) "%.0f" else "%.1f"
+        return String.format(Locale.ROOT, s, d) to UNITS[u] + "/s"
     }
+
+    /** The modem's operator names often come in capitals ("CHINA MOBILE"): words read better in title case. */
+    fun operator(s: String): String =
+        if (s != s.uppercase()) s
+        else s.lowercase(Locale.ROOT).split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.titlecase(Locale.ROOT) } }
 
     fun temp(c: Double?): String = if (c == null) "--" else String.format(Locale.ROOT, "%.1f°C", c)
 

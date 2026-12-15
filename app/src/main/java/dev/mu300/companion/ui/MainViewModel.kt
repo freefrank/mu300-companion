@@ -64,6 +64,8 @@ data class LiveState(
     val downHist: List<Float> = emptyList(),
     val upHist: List<Float> = emptyList(),
     val cpuPct: Int? = null,
+    /** The battery's temperature (power_get, U30 Air only): with the status's own readings on every screen. */
+    val batteryTemp: Double? = null,
     val error: String? = null,
     val updatedAt: Long = 0,
 )
@@ -259,6 +261,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun loop() {
         var lastStatus = 0L
+        var lastPower = 0L
         var failures = 0
         rates.reset()
         while (true) {
@@ -279,6 +282,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 if (!ratesFromStatus) readRates(gw)
+                if (live.value.status?.power?.present == true && now - lastPower >= POWER_MS) {
+                    lastPower = now
+                    readPower(gw)
+                }
                 failures = 0
                 maybePushWidget()
             } catch (e: CancellationException) {
@@ -299,6 +306,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             delay(if (failures == 0) 1000L else (1000L shl failures.coerceAtMost(3)))
         }
+    }
+
+    /** power_get, for the battery temperature on Status and Power alike; a failure keeps the last value. */
+    private suspend fun readPower(gw: Gateway) {
+        val r = try {
+            gw.get("power_get")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        replace("power_get", r)
     }
 
     private suspend fun readRates(gw: Gateway) {
@@ -507,12 +526,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         emit(if (failed.isEmpty()) str(R.string.cool_applied) else str(R.string.cool_partly, failed.joinToString("; ")))
     }
 
-    /** power_get again, for the battery temperature; nothing is said when it fails. */
-    fun reloadPower() {
-        val gw = gateway ?: return
-        viewModelScope.launch { runCatching { gw.get("power_get") }.getOrNull()?.let { replace("power_get", it) } }
-    }
-
     // ------------------------------------------------------------- SIM
 
     /** Reads the SIM state; a device without a SIM choice (or an image without sim_get) leaves the card out. */
@@ -616,7 +629,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshStatus(againMs = 8_000)
     }
 
-    private fun replace(method: String, r: JSONObject) = controls.update {
+    private fun replace(method: String, r: JSONObject) {
+        // one battery temperature for Status and Power, whichever read it last
+        if (method == "power_get") live.update { it.copy(batteryTemp = Cooling.batteryTemp(r)) }
+        controls.update { replaced(it, method, r) }
+    }
+
+    private fun replaced(it: ControlState, method: String, r: JSONObject) =
         when (method) {
             "cpu_get" -> it.copy(cpu = r)
             "power_get" -> it.copy(power = r)
@@ -626,7 +645,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             "traffic_get" -> it.copy(traffic = r)
             else -> it
         }
-    }
 
     private fun run(key: String, block: suspend (Gateway) -> Unit) {
         val gw = gateway ?: return
@@ -677,6 +695,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val HISTORY = 60
+        /** How often the live loop reads power_get (a sysfs read on the device, no modem). */
+        const val POWER_MS = 20_000L
         // the radio's SFUN sequence can take half a minute, and the cell cache follows it
         fun optimisticMs(key: String) = if (key == "radio") 60_000L else 30_000L
     }

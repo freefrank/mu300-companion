@@ -16,8 +16,12 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
   image without `/ubus`. An expired session is renewed on its own.
 * **Live status:** download and upload rates every second (from `/proc/net/dev` through `mu300rates`, timed on the phone)
   with a 60-second graph (also in the top bar on every tab), data used today and in the billing cycle against the cap, Wi-Fi clients (name, address,
-  signal, link rates, connected time), SoC / CPU / modem / board temperatures, the cell (5G SA/NSA or LTE, band,
-  RSRP/RSRQ/SINR, operator), WAN address, CPU and memory, battery on the U30 Air.
+  signal, link rates, connected time), temperatures, the cell (5G SA/NSA or LTE, band,
+  RSRP/RSRQ/SINR, operator), WAN address, CPU and memory, battery on the U30 Air. When the gateway cannot be reached,
+  the top bar says so, with the time of the last reading.
+* **Temperatures**, the same card on Status and under Control > Power: SoC, CPU, modem, board and, on the U30 Air, the
+  battery (from `power_get`, read every 20 s while the app is open), with the hottest zone in the card's title. A
+  reading is amber from 75 °C (battery 45 °C) and red at thermal-guard's alarm (85 °C, battery 50 °C).
 * **Control:** four quick tiles on top (mobile data, hotspot, data roaming, radio); below them four sections, each
   about one screen long:
   * **Cellular:** the network mode (automatic, automatic without 2G, 4G only, 5G SA, 5G NSA) and EN-DC, each confirmed
@@ -25,15 +29,17 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
     switching and a live switch to the other card (U30 Air), followed until the device says how it ended, and why the
     last boot went back to SIM1; TTL and TCP congestion control.
   * **Wi-Fi:** the hotspot's name and password; how long the Wi-Fi stays on with no one connected.
-  * **Power:** SoC, modem and battery temperatures with the charging state, marked near thermal-guard's alarm
-    (SoC 85 °C, battery 50 °C), and a "Cool down" preset (CPU power saving, charge limit 80 % unless it is lower
+  * **Power:** the temperatures with the charging state, and a "Cool down" preset (CPU power saving, charge limit 80 % unless it is lower
     already, low latency off) that never touches the network mode; power profile and charge limit; CPU profile and
     low latency.
   * **Device:** billing day, monthly cap, warning and cut-off; the LEDs; the full web panel; modem reset, reboot and
     power off.
 
   Switches that can cut the phone's own link ask first. Numbers are edited in a dialog.
-* **Widget** (Glance, resizable): rates, data today, clients, temperature, signal, battery. It refreshes in the
+* **Widget** (Glance, resizable), with a layout for each size: 2x1 shows the two rates; 4x1 signal, rates and SoC
+  temperature on one line; 2x2 the network, rates, battery and SoC; from about 180 dp wide also the band, clients and
+  the time of the values; from 250 dp the operator and data today, and with the height for it the billing cycle and
+  RSRP. It refreshes in the
   background every 15 minutes or more (WorkManager), at once from its refresh icon, and every 15 s while the app is open.
   Off the gateway's network it keeps the last values and says it is offline.
 * **Light and dark** (system, light or dark; Material You colors on Android 12+), and **languages**: English,
@@ -99,9 +105,11 @@ sends nothing the panel's own pages would not.
 
 ## Status
 
-0.4.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.5.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
-languages). Not yet tried on a real device; the widget has not been seen on a launcher yet.
+languages). The widget was placed on the Pixel launcher at 4x1, 2x2, 3x2 and 4x2 (dark), 4x1 and 4x2
+(light), and at 230 and 270 dp widths through a display density override, online, offline and refreshing. Not yet
+tried on a real device.
 
 The Cooling card (new in 0.2.0) is unit-tested (its parsing, and the lock change against a fake rpcd whose job runs
 through queued, running, done and error) and was tried on an Android 14 emulator against the simulated gateway with a

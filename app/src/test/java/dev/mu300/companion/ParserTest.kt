@@ -147,7 +147,12 @@ class ParserTest {
         assertEquals("1.00 GB", Fmt.bytes(1073741824))
         assertEquals("512 B", Fmt.bytes(512))
         assertEquals("1.50 MB/s", Fmt.rate(1572864.0))
-        assertEquals("1.5M", Fmt.rateShort(1572864.0))
+        assertEquals("1.5" to "MB/s", Fmt.rateParts(1572864.0))
+        assertEquals("766" to "B/s", Fmt.rateParts(766.0))
+        assertEquals("129" to "MB/s", Fmt.rateParts(128.6 * 1048576))
+        assertEquals("—" to "", Fmt.rateParts(null))
         assertEquals("2h 1m", Fmt.duration(7260))
+        assertEquals("China Mobile", Fmt.operator("CHINA MOBILE"))
+        assertEquals("Turkcell", Fmt.operator("Turkcell"))
     }
 }
