@@ -2,12 +2,27 @@ package dev.mu300.companion.data
 
 import android.content.Context
 import kotlinx.coroutines.delay
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 
 /** A refusal from the panel's backend ({"ok":0,"error":...}); [busy] when the modem or radio is in use. */
 class ActionException(message: String, val busy: Boolean) : Exception(message)
 
-data class WifiConfig(val section: String, val ssid: String, val key: String, val encryption: String?)
+data class WifiConfig(
+    val section: String,
+    val ssid: String,
+    val key: String,
+    val encryption: String?,
+    /** The radio's uci section, its band and country; null where the configuration does not name them. */
+    val radio: String? = null,
+    val band: WifiBand? = null,
+    val country: String? = null,
+    /** The options the radio's section has now (one that is not there cannot be deleted). */
+    val radioOptions: Set<String> = emptySet(),
+    /** A Wi-Fi client runs on the same radio: its network decides the channel, so the band is not the app's to change. */
+    val shared: Boolean = false,
+)
 
 /**
  * The MU300 control panel's backend (rpcd objects mu300dash and mu300rates) plus the uci bits the app edits.
@@ -46,8 +61,9 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
         Cooling.lock(client.call("mu300dash", "lock_get", JSONObject().put("fresh", if (fresh) "1" else "0")))
 
     /**
-     * Changes the network mode (kind "mode": a radio stack restart, about 30 s without cellular) or EN-DC (kind
-     * "endc", on|off), as upstream's Locks page does: lock_set, then lock_job until the apply has ended, then lock_get
+     * Changes the network mode (kind "mode": a radio stack restart, about 30 s without cellular), EN-DC (kind
+     * "endc", on|off), a band lock ("nr" or "lte": "78,41", empty for automatic) or a cell lock ("cell":
+     * "nr:627264,101", off-nr, off-lte), the last two with the same restart, as upstream's Locks page does: lock_set, then lock_job until the apply has ended, then lock_get
      * until the reading shows it. A refusal of lock_set itself (SIM2, dual-SIM switching, busy) is thrown as an
      * [ActionException]. [before] is the reading shown before the change: a new mode counts only in a newer reading
      * (the device's clock on both sides, never the phone's).
@@ -80,6 +96,26 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
                 last = l
                 if (Cooling.shows(kind, value, l, before?.ts)) return LockOutcome.Confirmed(l)
             }
+        }
+        return LockOutcome.Unconfirmed(last)
+    }
+
+    /**
+     * Every lock back to automatic with one radio restart (kind "reset"). It has no job: the backend verifies it and
+     * reports in lock_get's "reset", where a result is new when it ended after the one from before.
+     */
+    suspend fun resetLocks(pause: suspend (Long) -> Unit = { delay(it) }): LockOutcome {
+        val prevEnd = lockGet().reset?.end ?: 0
+        set("lock_set", JSONObject().put("kind", "reset").put("val", "auto"))
+        var last: LockState? = null
+        repeat(Cooling.RESET_TRIES) { i ->
+            pause(if (i == 0) 1500 else 2500)
+            val l = quiet { lockGet() } ?: return@repeat
+            if (l.known) last = l
+            val r = l.reset?.takeIf { it.end > prevEnd && it.state != "running" } ?: return@repeat
+            if (r.state != "ok") return LockOutcome.Failed(r.error ?: "Reset failed", last)
+            // only a reading taken since the reset began shows the cleared locks
+            if (l.known && (l.ts ?: 0) >= r.ts) return LockOutcome.Confirmed(l)
         }
         return LockOutcome.Unconfirmed(last)
     }
@@ -134,7 +170,18 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
             pinned != null -> aps.firstOrNull { it.first == pinned }
             else -> aps.firstOrNull { it.second.optString("ifname") == device } ?: aps.singleOrNull()
         } ?: return null
+        val radio = sec.second.str("device")
+        val dev = radio?.let { values.optJSONObject(it) }?.takeIf { it.optString(".type") == "wifi-device" }
+        val shared = values.keys().asSequence().mapNotNull { values.optJSONObject(it) }.any {
+            it.optString(".type") == "wifi-iface" && it.str("device") == radio && it.optString("mode") == "sta" &&
+                it.optString("disabled") != "1"
+        }
         return WifiConfig(
+            radio = radio.takeIf { dev != null },
+            band = WifiBand.of(dev?.str("band") ?: dev?.str("hwmode")),
+            country = dev?.str("country"),
+            radioOptions = dev?.keys()?.asSequence()?.filterNot { it.startsWith(".") }?.toSet().orEmpty(),
+            shared = shared,
             section = sec.first,
             ssid = sec.second.optString("ssid"),
             key = sec.second.optString("key"),
@@ -156,6 +203,31 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
         }
         // committed: a failed reload is reported (the settings apply at the next Wi-Fi restart)
         client.call("network", "reload")
+    }
+
+    /**
+     * Moves the hotspot to [change] (WifiChannels.change). The access point restarts, so on a phone that is its client
+     * the reload's answer can get lost with the connection: after the commit only a refusal counts as a failure.
+     */
+    suspend fun setWifiRadio(w: WifiConfig, change: RadioChange) {
+        val radio = w.radio ?: throw UbusException("The hotspot's radio is not in the wireless configuration")
+        val gone = change.delete.filter { it in w.radioOptions }
+        fun at() = JSONObject().put("config", "wireless").put("section", radio)
+        try {
+            client.call("uci", "set", at().put("values", JSONObject(change.set)))
+            if (gone.isNotEmpty()) client.call("uci", "delete", at().put("options", JSONArray(gone)))
+            client.call("uci", "commit", JSONObject().put("config", "wireless"))
+        } catch (e: Exception) {
+            runCatching { client.call("uci", "revert", JSONObject().put("config", "wireless")) }
+            throw e
+        }
+        try {
+            client.call("network", "reload")
+        } catch (e: UbusException) {
+            throw e
+        } catch (e: IOException) {
+            // the connection went with the access point
+        }
     }
 
     companion object {

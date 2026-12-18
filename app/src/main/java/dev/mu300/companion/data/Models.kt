@@ -102,6 +102,8 @@ data class Status(
     val cell: Cell?,
     val cellAge: Int,
     val refreshing: Boolean,
+    /** The serving cells and the neighbours, for the band and cell locks. */
+    val radio: Radio? = null,
 ) {
     val memUsedPct: Int?
         get() {
@@ -204,6 +206,7 @@ object Parser {
             cell = cell(root.optJSONObject("sig"), root.optJSONObject("cell")),
             cellAge = root.optInt("cell_age", -1),
             refreshing = root.optInt("refreshing") == 1,
+            radio = Bands.radio(root.optJSONObject("sig"), root.optJSONObject("cell")),
         )
     }
 

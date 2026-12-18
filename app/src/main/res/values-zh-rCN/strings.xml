@@ -253,4 +253,46 @@
     <string name="offline_since">离线 · 上次更新 %1$s</string>
     <string name="show_password">显示密码</string>
     <string name="hide_password">隐藏密码</string>
+
+    <!-- Bands and cells -->
+    <string name="back">返回</string>
+    <string name="in_use">使用中</string>
+    <string name="recommended">推荐</string>
+    <string name="lock">锁定</string>
+    <string name="locked">已锁定</string>
+    <string name="bands_title">频段与小区</string>
+    <string name="bands_entry_hint">频段推荐、锁频段、锁小区</string>
+    <string name="cells_locked_n">已锁 %1$d 个小区</string>
+    <string name="bands_advice">推荐频段</string>
+    <string name="bands_no_reading">还没有小区读数。</string>
+    <string name="bands_advice_hint">依据最近一分钟的信号：在信号够好的频段里选带宽最大的。实际速度还要看小区忙不忙。</string>
+    <string name="bands_advice_limited">当前有锁定，基带只搜索允许的范围。恢复自动后才能比较所有频段。</string>
+    <string name="bands_weak">这里的信号都偏弱，建议保持自动。</string>
+    <string name="bands_already_on">基带自己已经用上推荐频段，锁定只是让它不再切走。</string>
+    <string name="bands_locked_to_advice">已锁定在推荐频段。</string>
+    <string name="bands_lock">频段锁定</string>
+    <string name="lock_bands_to">%1$s 锁定到 %2$s</string>
+    <string name="bands_to_auto">%1$s 频段恢复自动</string>
+    <string name="confirm_lock">射频会重启，移动数据中断约 30 秒。没有这些频段覆盖的地方，设备将完全用不了这种网络。锁定保存在基带里，重启后仍然有效，切回 Android 也一样。继续？</string>
+    <string name="confirm_lock_cell">射频会重启，移动数据中断约 30 秒。离开这个小区的覆盖后，设备将用不了这种网络，只适合固定放置的设备。锁定保存在基带里，重启后仍然有效，切回 Android 也一样。继续？</string>
+    <string name="confirm_unlock">射频会重启，移动数据中断约 30 秒。继续？</string>
+    <string name="confirm_lock_conflict">频段锁定和小区锁定会互相矛盾（%1$s），基带可能搜不到网络。</string>
+    <string name="cells_title">小区锁定</string>
+    <string name="cell_locked_to">已锁定：%1$s · PCI %2$d</string>
+    <string name="unlock_cells">解锁 %1$s</string>
+    <string name="lock_cell_title">锁定 %1$s</string>
+    <string name="cells_hint">同一种网络再锁一个小区，会与之前的一起生效。</string>
+    <string name="locks_reset">全部恢复自动</string>
+    <string name="locks_reset_hint">网络模式自动、EN-DC 开启、所有频段、不锁小区。锁定后没有信号时用它恢复。</string>
+    <string name="confirm_locks_reset">网络模式、EN-DC、频段锁定和小区锁定全部恢复自动。射频会重启，移动数据中断约 30 秒。继续？</string>
+    <string name="lock_blocked_sim2">只有 SIM1 支持锁定，设备当前使用 SIM2。</string>
+    <string name="lock_blocked_hot">SIM 热切换开启时不能锁定。请在 SIM 卡片里关闭热切换并重启设备。</string>
+    <string name="wifi_band">热点频段</string>
+    <string name="wifi_band_hint">5 GHz 更快，2.4 GHz 覆盖更远。热点同一时间只能用一个频段。</string>
+    <string name="wifi_band_changing">热点正在重启。本机如果连着它，稍后会自动重连。</string>
+    <string name="wifi_band_shared">无线电还在作为客户端连接其他 Wi-Fi，频段由那个网络决定。</string>
+    <string name="wifi_band_no5">Wi-Fi 设置的国家（%1$s）没有热点可用的 5 GHz 信道。</string>
+    <string name="confirm_wifi_band">热点会重启，已连接的设备会断开几秒，本机连着它时也一样。名称和密码不变，信道恢复默认。继续？</string>
+    <string name="wifi_band_done">热点已切换到 %1$s</string>
+    <string name="wifi_band_unconfirmed">已保存，但热点没有及时响应。请确认本机已连接到热点。</string>
 </resources>

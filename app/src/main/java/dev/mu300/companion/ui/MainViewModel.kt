@@ -8,6 +8,7 @@ import dev.mu300.companion.R
 import dev.mu300.companion.data.ActionException
 import dev.mu300.companion.data.AppPrefs
 import dev.mu300.companion.data.AuthException
+import dev.mu300.companion.data.BandSurvey
 import dev.mu300.companion.data.Cooling
 import dev.mu300.companion.data.CpuMeter
 import dev.mu300.companion.data.LockOutcome
@@ -17,11 +18,14 @@ import dev.mu300.companion.data.Gateway
 import dev.mu300.companion.data.GatewayDiscovery
 import dev.mu300.companion.data.NotFoundException
 import dev.mu300.companion.data.NotPanelException
+import dev.mu300.companion.data.Radio
 import dev.mu300.companion.data.RateMeter
 import dev.mu300.companion.data.SimState
 import dev.mu300.companion.data.Status
 import dev.mu300.companion.data.TofuTrustManager
 import dev.mu300.companion.data.UbusClient
+import dev.mu300.companion.data.WifiBand
+import dev.mu300.companion.data.WifiChannels
 import dev.mu300.companion.data.WifiConfig
 import dev.mu300.companion.data.quiet
 import dev.mu300.companion.data.str
@@ -92,6 +96,10 @@ data class ControlState(
     val lockTarget: Pair<String, String>? = null,
     /** How that change goes (applying, queued), under the chips. */
     val lockNote: String? = null,
+    /** The cells the modem measures, averaged over the last minute. */
+    val radio: Radio? = null,
+    /** The band the hotspot is moving to, until it is back up. */
+    val wifiBandTarget: WifiBand? = null,
     /** The SIM in use and the dual-SIM switch (sim_get); null until read, or where the device has no SIM choice. */
     val sim: SimState? = null,
     /** The SIM a live switch is moving to, until the switch has ended. */
@@ -117,6 +125,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var liveJob: Job? = null
     private val rates = RateMeter()
     private val cpu = CpuMeter()
+    private val survey = BandSurvey()
     private var lastWidgetPush = 0L
 
     @Volatile
@@ -197,6 +206,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 gateway = Gateway.open(getApplication(), creds.copy(pin = prefs.pin(host)))
                 live.value = LiveState()
                 controls.value = ControlState()
+                survey.clear()
                 rates.reset()
                 ratesFromStatus = false
                 login.update { it.copy(busy = false, password = "") }
@@ -220,6 +230,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         loggedIn.value = false
         live.value = LiveState()
         controls.value = ControlState()
+        survey.clear()
         login.update { it.copy(host = prefs.host, username = prefs.username, https = prefs.https, password = "") }
     }
 
@@ -275,6 +286,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val pct = cpu.sample(s.cpuTotal, s.cpuIdle)
                     live.update { it.copy(status = s, cpuPct = pct ?: it.cpuPct, error = null, updatedAt = System.currentTimeMillis()) }
                     settleOptimistic(s)
+                    surveyCells(s)
                     if (ratesFromStatus) {
                         val rx = s.mobileRx
                         val tx = s.mobileTx
@@ -306,6 +318,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             delay(if (failures == 0) 1000L else (1000L shl failures.coerceAtMost(3)))
         }
+    }
+
+    /** Adds the status's cells to the survey; during a lock change or on an old cache they are of before. */
+    private fun surveyCells(s: Status) {
+        val r = s.radio ?: return
+        if (controls.value.lockTarget != null || controls.value.simTarget != null || s.cellAge !in 0..60) return
+        val mean = survey.add(r)
+        controls.update { it.copy(radio = mean) }
+    }
+
+    /** After a lock or SIM change the old cells say nothing about the new state. */
+    private fun clearSurvey() {
+        survey.clear()
+        controls.update { it.copy(radio = null) }
     }
 
     /** power_get, for the battery temperature on Status and Power alike; a failure keeps the last value. */
@@ -470,15 +496,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Network mode (auto|auto152|4g|sa|nsa) or EN-DC (on|off), followed until the modem shows it. */
-    fun setLock(kind: String, value: String) = run("lock") { gw ->
+    /** Network mode, EN-DC, a band lock or a cell lock (Gateway.changeLock), followed until the modem shows it. */
+    fun setLock(kind: String, value: String) = lockChange(kind, value) { gw ->
+        gw.changeLock(kind, value, controls.value.lock, onQueued = {
+            controls.update { it.copy(lockNote = str(R.string.lock_queued)) }
+        })
+    }
+
+    /** Network mode, EN-DC, bands and cells back to automatic, with one radio restart. */
+    fun resetLocks() = lockChange("reset", "auto") { gw -> gw.resetLocks() }
+
+    private fun lockChange(kind: String, value: String, change: suspend (Gateway) -> LockOutcome) = run("lock") { gw ->
         lockLoad?.cancel()
-        val before = controls.value.lock
         controls.update { it.copy(lockTarget = kind to value, lockNote = str(R.string.lock_applying)) }
         try {
-            val out = gw.changeLock(kind, value, before, onQueued = {
-                controls.update { it.copy(lockNote = str(R.string.lock_queued)) }
-            })
+            val out = change(gw)
             out.state?.takeIf { it.known }?.let { l -> controls.update { it.copy(lock = l) } }
             when (out) {
                 is LockOutcome.Confirmed -> emit(str(R.string.lock_confirmed))
@@ -488,8 +520,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } finally {
             controls.update { it.copy(lockTarget = null, lockNote = null) }
         }
-        // a new mode re-registers the cell: the status follows it
-        if (kind == "mode") refreshStatus(againMs = 20_000)
+        // the radio restarted and registered again: the status follows it
+        if (kind != "endc") {
+            clearSurvey()
+            refreshStatus(againMs = 20_000)
+        }
     }
 
     /** What the preset would change now; already as it should be, a step is left out. */
@@ -587,6 +622,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             },
         )
         // the data connection was down and the cell may have changed
+        clearSurvey()
         refreshStatus(againMs = 10_000)
     }
 
@@ -627,6 +663,36 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         emit(str(R.string.msg_applying))
         controls.update { it.copy(wifi = it.wifi?.copy(ssid = ssid, key = key.ifEmpty { it.wifi.key })) }
         refreshStatus(againMs = 8_000)
+    }
+
+    /** Moves the hotspot to [band] and waits until it is up there; this phone may have to join it again first. */
+    fun setWifiBand(band: WifiBand) = run("wifi_cfg") { gw ->
+        val w = controls.value.wifi ?: return@run
+        val change = WifiChannels.change(band, w.country) ?: return@run
+        val wasUp = live.value.status?.wifi?.up == true
+        controls.update { it.copy(wifiBandTarget = band) }
+        try {
+            gw.setWifiRadio(w, change)
+            quiet { gw.wifiConfig() }?.let { n -> controls.update { it.copy(wifi = n) } }
+            if (!wasUp) {
+                refreshStatus()
+                emit(str(R.string.msg_saved))
+                return@run
+            }
+            var up = false
+            for (i in 0 until WIFI_TRIES) {
+                // the old access point still answers for a moment after the commit
+                delay(if (i == 0) 6_000 else 3_000)
+                val s = quiet { gw.status() } ?: continue
+                up = s.wifi.up && WifiBand.of(s.wifi.band) == band
+                if (up) break
+            }
+            refreshStatus()
+            quiet { gw.wifiConfig() }?.let { n -> controls.update { it.copy(wifi = n) } }
+            emit(if (up) str(R.string.wifi_band_done, band.label) else str(R.string.wifi_band_unconfirmed))
+        } finally {
+            controls.update { it.copy(wifiBandTarget = null) }
+        }
     }
 
     private fun replace(method: String, r: JSONObject) {
@@ -695,6 +761,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val HISTORY = 60
+        /** How often a new hotspot band is looked for, 3 s apart: the phone's own reconnect is part of the wait. */
+        const val WIFI_TRIES = 12
         /** How often the live loop reads power_get (a sysfs read on the device, no modem). */
         const val POWER_MS = 20_000L
         // the radio's SFUN sequence can take half a minute, and the cell cache follows it

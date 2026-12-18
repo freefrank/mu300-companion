@@ -14,9 +14,34 @@ import org.json.JSONObject
  * auto|auto152|4g|sa|nsa; [endc] is null when the modem gave no reading. Without a reading, [busy] says one is
  * running in the background (after a reboot) and [error] why there is none.
  */
-data class LockState(val mode: String?, val endc: Boolean?, val ts: Long?, val busy: Boolean, val error: String?) {
+data class LockState(
+    val mode: String?,
+    val endc: Boolean?,
+    val ts: Long?,
+    val busy: Boolean,
+    val error: String?,
+    /** The bands that can be locked, and the locked ones (empty: automatic). */
+    val nrBands: List<Int> = emptyList(),
+    val lteBands: List<Int> = emptyList(),
+    val nrLocked: List<Int> = emptyList(),
+    val lteLocked: List<Int> = emptyList(),
+    val cells: List<LockedCell> = emptyList(),
+    /** How the last "everything back to automatic" went. */
+    val reset: LockReset? = null,
+) {
     val known: Boolean get() = mode != null
+
+    fun bands(rat: Rat) = if (rat == Rat.NR) nrBands else lteBands
+
+    fun locked(rat: Rat) = if (rat == Rat.NR) nrLocked else lteLocked
+
+    /** The locked cells whose band is not among [bands]: with both locks the modem finds no cell of that RAT. */
+    fun cellsOutside(rat: Rat, bands: Collection<Int>): List<LockedCell> =
+        if (bands.isEmpty()) emptyList() else cells.filter { c -> c.rat == rat && c.band?.let { it !in bands } == true }
 }
+
+/** lock_get's "reset" (reset_result): running, ok, failed or interrupted; [ts] its start and [end] its last word. */
+data class LockReset(val state: String, val ts: Long, val end: Long, val error: String?)
 
 /** lock_set's answer: the job to follow (lock_job), and whether another change still holds the radio. */
 data class LockStart(val job: String?, val queued: Boolean)
@@ -71,14 +96,28 @@ object Cooling {
         if (o.has("ok") && o.optInt("ok", 1) == 0) {
             return LockState(null, null, null, o.optInt("busy") == 1, o.str("error") ?: "Refused")
         }
+        val reset = o.optJSONObject("reset")?.let { r ->
+            r.str("state")?.let { LockReset(it, r.long("ts") ?: 0, r.long("end") ?: 0, r.str("error")) }
+        }
         val mode = o.optJSONObject("mode")?.str("label")
         if (mode == null) {
             // {"busy":1,"error":...}, {"auto_apply":..,"error":"Lock cache unavailable"}, {"error":"Lock read failed"}
-            return LockState(null, null, null, o.optInt("busy") == 1, o.str("error") ?: "No lock reading")
+            return LockState(null, null, null, o.optInt("busy") == 1, o.str("error") ?: "No lock reading", reset = reset)
         }
         // upstream's page: only "1" is on; an empty reading is unknown
         val endc = o.str("endc")?.let { it == "1" }
-        return LockState(mode, endc, o.long("ts"), busy = false, error = null)
+        val caps = o.optJSONObject("caps")
+        val nr = Bands.lockable(Rat.NR, caps?.str("nr"))
+        val lte = Bands.lockable(Rat.LTE, caps?.str("lte"))
+        return LockState(
+            mode, endc, o.long("ts"), busy = false, error = null,
+            nrBands = nr,
+            lteBands = lte,
+            nrLocked = Bands.locked(o.optJSONObject("nr")?.str("locked"), nr),
+            lteLocked = Bands.locked(o.optJSONObject("lte")?.str("locked"), lte),
+            cells = o.optJSONArray("cells").strings().mapNotNull { Bands.lockedCell(it) },
+            reset = reset,
+        )
     }
 
     fun start(o: JSONObject) = LockStart(
@@ -110,14 +149,31 @@ object Cooling {
 
     fun chargeLimit(power: JSONObject?): Int? = power?.optJSONObject("conf")?.int("CHARGE_TO")
 
-    /** Whether [l] shows the change to [value]: EN-DC by its value, a mode by a reading newer than [beforeTs]. */
-    fun shows(kind: String, value: String, l: LockState, beforeTs: Long?): Boolean = when (kind) {
-        "endc" -> l.endc == (value == "on")
-        else -> l.mode == value && (beforeTs == null || (l.ts ?: 0) > beforeTs)
+    /** Whether [l] shows the change to [value]: EN-DC by its value, the others only in a reading newer than [beforeTs]. */
+    fun shows(kind: String, value: String, l: LockState, beforeTs: Long?): Boolean {
+        if (kind == "endc") return l.endc == (value == "on")
+        if (beforeTs != null && (l.ts ?: 0) <= beforeTs) return false
+        return when (kind) {
+            "mode" -> l.mode == value
+            "nr", "lte" -> {
+                val rat = if (kind == "nr") Rat.NR else Rat.LTE
+                // the backend leaves out what the modem cannot lock, and every band locked is no lock
+                val want = value.split(',').mapNotNull { it.toIntOrNull() }.filter { it in l.bands(rat) }.toSet()
+                l.locked(rat).toSet() == (if (want.size == l.bands(rat).size) emptySet() else want)
+            }
+            "cell" -> when (value) {
+                "off" -> l.cells.isEmpty()
+                "off-nr" -> l.cells.none { it.rat == Rat.NR }
+                "off-lte" -> l.cells.none { it.rat == Rat.LTE }
+                else -> l.cells.any { it.key == value }
+            }
+            else -> true
+        }
     }
 
     const val JOB_TRIES = 170      // x 2.5 s: the backend's own limit is 420 s
     const val READBACK_TRIES = 40  // x 2.5 s, as upstream's page
+    const val RESET_TRIES = 60     // x 2.5 s, as upstream's page
 }
 
 /** [block], with a failure as null; cancellation still cancels. */

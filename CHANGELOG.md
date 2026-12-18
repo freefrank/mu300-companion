@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 - 2026-12-18
+
+- Bands and cells, a new page under Control > Cellular: choose the 5G and LTE bands the modem may use, lock it to one
+  of the cells it receives, or put every lock back to automatic with one button. Each change asks first and is followed
+  until the modem has taken it; a band lock that would exclude a locked cell says so.
+- Band recommendation on the same page: the 5G and LTE bands the modem receives with their signal averaged over the last
+  minute, and the widest carriers among those with a good enough signal, to lock with one tap.
+- Hotspot band: switch the Wi-Fi between 2.4 and 5 GHz under Control > Wi-Fi. The channel and width are set to match the
+  band and the country, never a DFS channel.
+
 ## 0.5.1 - 2026-12-15
 
 - Widget laid out for its real size instead of the nearest of a few fixed sizes. The rates are as big as the width

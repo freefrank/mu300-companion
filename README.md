@@ -28,7 +28,11 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
     and followed until the modem shows the change; the SIM card in use and the one for the next boot, with hot
     switching and a live switch to the other card (U30 Air), followed until the device says how it ended, and why the
     last boot went back to SIM1; TTL and TCP congestion control.
-  * **Wi-Fi:** the hotspot's name and password; how long the Wi-Fi stays on with no one connected.
+  * **Bands and cells** (a page of its own under Cellular): the 5G and LTE bands the modem may use; a lock to one of
+    the cells it receives; one button that puts every lock back to automatic. The 5G and LTE bands it receives are
+    listed by signal, averaged over the last minute, with a recommendation: the widest carriers (n41, n77, n78 and n79
+    before mid bands before low bands) whose signal is good enough. Nothing is locked until you confirm it.
+  * **Wi-Fi:** the hotspot's band (2.4 or 5 GHz), name and password; how long the Wi-Fi stays on with no one connected.
   * **Power:** the temperatures with the charging state, and a "Cool down" preset (CPU power saving, charge limit 80 % unless it is lower
     already, low latency off) that never touches the network mode; power profile and charge limit; CPU profile and
     low latency.
@@ -93,18 +97,20 @@ throwaway debug key, and Android will not install one such build over another: u
 | Live rates | `mu300rates netdev` (`/proc/net/dev`) |
 | Switches, reboot, modem reset | `mu300dash act {op, arg}` |
 | CPU / power / TTL / TCP / LEDs / data plan | `mu300dash cpu_get/cpu_set`, `power_get/power_set`, `ttl_*`, `tcp_*`, `led_*`, `traffic_*` |
-| Hotspot name and password | `uci get/set/commit wireless`, then `network reload` |
-| Network mode and EN-DC | `mu300dash lock_get`, `lock_set {kind, val}`, then `lock_job {id}` until done |
+| Hotspot band, name and password | `uci get/set/delete/commit wireless`, then `network reload` |
+| Network mode, EN-DC, band and cell locks | `mu300dash lock_get`, `lock_set {kind, val}`, then `lock_job {id}` until done |
+| All locks back to automatic | `mu300dash lock_set {kind: reset, val: auto}`, then `lock_get` until it has ended |
 | Battery temperature, Wi-Fi idle | `mu300dash power_get` (`battery.temp`, tenths of a degree), `power_set` |
 | CPU low latency | `mu300dash cpu_tune {op: lowlatency, state}` |
 | SIM in use, hot switching, live switch, next boot's card | `mu300dash sim_get`, `sim_set {op: hot\|switch\|default, value}`, then `sim_get` until the switch has ended |
 
-The methods and their parameter checks are those of `openwrt/luci-app-mu300` in the upstream repository; the app
-sends nothing the panel's own pages would not.
+The `mu300dash` methods and their parameter checks are those of `openwrt/luci-app-mu300` in the upstream repository; the
+app sends them nothing the panel's own pages would not. The hotspot's band has no `mu300dash` method: the app writes the
+same `wireless` options as the device's own `mu300-wifi-band`, with a channel from the same lists (never a DFS one).
 
 ## Status
 
-0.5.1 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.6.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
 languages). The widget was placed on the Pixel launcher at 4x1, 2x2, 3x2 and 4x2 (dark), 4x1 and 4x2
 (light), and at 230 and 270 dp widths through a display density override, online, offline and refreshing. Not yet
@@ -120,3 +126,7 @@ real U30 Air.
 
 The Control tab's layout (new in 0.4.0) was tried on an Android 14 emulator against a simulated gateway: every section,
 a quick tile, chips, a number dialog, a confirm dialog and a live SIM switch.
+
+Bands and cells and the hotspot's band (new in 0.6.0) are unit-tested (the parsing, the recommendation, the hotspot's
+channels, and the changes against a fake rpcd) and were tried on an Android 14 emulator against a simulated gateway:
+band locks, a cell lock, the reset and the hotspot's band. They have not been tried on a real device.
