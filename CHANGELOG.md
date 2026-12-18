@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 - 2026-12-18
+
+- The app reaches the device while a VPN such as Tailscale is on, as long as the VPN leaves the local network alone.
+  It failed with "Binding socket to network failed: EPERM".
+
 ## 0.7.0 - 2026-12-18
 
 - Bands and cells on SIM2: the 5G bands and cells can be locked where the system on the device supports it. The app
