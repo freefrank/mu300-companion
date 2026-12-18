@@ -261,4 +261,46 @@
     <string name="offline_since">Offline · last update %1$s</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
+
+    <!-- Bands and cells -->
+    <string name="back">Back</string>
+    <string name="in_use">In use</string>
+    <string name="recommended">Recommended</string>
+    <string name="lock">Lock</string>
+    <string name="locked">Locked</string>
+    <string name="bands_title">Bands and cells</string>
+    <string name="bands_entry_hint">Recommended bands, band lock, cell lock</string>
+    <string name="cells_locked_n">cells locked: %1$d</string>
+    <string name="bands_advice">Recommended bands</string>
+    <string name="bands_no_reading">No cell readings yet.</string>
+    <string name="bands_advice_hint">From the signal of the last minute: the widest bands with a good signal. Speed also depends on how busy a cell is.</string>
+    <string name="bands_advice_limited">A lock is on, so the modem only looks at what it allows. Go back to automatic to compare every band.</string>
+    <string name="bands_weak">Every signal is weak here: automatic is the better choice.</string>
+    <string name="bands_already_on">The modem already uses a recommended band by itself. A lock only keeps it there.</string>
+    <string name="bands_locked_to_advice">Locked to the recommended bands.</string>
+    <string name="bands_lock">Band lock</string>
+    <string name="lock_bands_to">Lock %1$s to %2$s</string>
+    <string name="bands_to_auto">%1$s bands back to automatic</string>
+    <string name="confirm_lock">The radio restarts: no mobile data for about 30 seconds. Where these bands have no coverage the device does not use this network type at all. The lock is stored in the modem and stays after a reboot, also in Android. Continue?</string>
+    <string name="confirm_lock_cell">The radio restarts: no mobile data for about 30 seconds. Out of reach of this cell the device has no service on this network type, so use it only for a device that stays in one place. The lock is stored in the modem and stays after a reboot, also in Android. Continue?</string>
+    <string name="confirm_unlock">The radio restarts: no mobile data for about 30 seconds. Continue?</string>
+    <string name="confirm_lock_conflict">The band lock and the cell lock would contradict each other (%1$s): the modem may find no service.</string>
+    <string name="cells_title">Cell lock</string>
+    <string name="cell_locked_to">Locked: %1$s · PCI %2$d</string>
+    <string name="unlock_cells">Unlock %1$s</string>
+    <string name="lock_cell_title">Lock %1$s</string>
+    <string name="cells_hint">A second lock of the same network type is added to the first.</string>
+    <string name="locks_reset">Everything back to automatic</string>
+    <string name="locks_reset_hint">Network mode automatic, EN-DC on, all bands, no cell lock. The way back when a lock leaves the device without service.</string>
+    <string name="confirm_locks_reset">Network mode, EN-DC, band locks and cell locks all go back to automatic. The radio restarts: no mobile data for about 30 seconds. Continue?</string>
+    <string name="lock_blocked_sim2">Locks work on SIM1 only. The device is on SIM2.</string>
+    <string name="lock_blocked_hot">Locks do not work while SIM hot switching is on. Turn it off under SIM and reboot the device.</string>
+    <string name="wifi_band">Hotspot band</string>
+    <string name="wifi_band_hint">5 GHz is faster, 2.4 GHz reaches further. The hotspot runs on one at a time.</string>
+    <string name="wifi_band_changing">The hotspot restarts. If this phone is on it, it reconnects in a moment.</string>
+    <string name="wifi_band_shared">The radio also runs a Wi-Fi client, whose network decides the band.</string>
+    <string name="wifi_band_no5">The country set for Wi-Fi (%1$s) has no 5 GHz channel the hotspot can use.</string>
+    <string name="confirm_wifi_band">The hotspot restarts and its devices drop for a few seconds, this phone too if it is one of them. Name and password stay; the channel goes back to the default. Continue?</string>
+    <string name="wifi_band_done">The hotspot is on %1$s</string>
+    <string name="wifi_band_unconfirmed">Saved, but the hotspot did not answer in time. Check that this phone is connected to it.</string>
 </resources>

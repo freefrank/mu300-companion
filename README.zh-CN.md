@@ -22,7 +22,10 @@
   * **蜂窝网络：** 网络模式（自动、自动不含 2G、仅 4G、5G SA、5G NSA）和 EN-DC，每次更改都先确认，并一直跟到基带读回
     新状态；当前使用的 SIM 卡和下次开机用的卡，热切换开关，不重启切到另一张卡（U30 Air）并跟到设备报告结果，上次开机
     为什么退回了 SIM1；TTL 和 TCP 拥塞控制。
-  * **Wi-Fi：** 热点名称和密码；无人连接多久后关闭 Wi-Fi。
+  * **频段与小区**（蜂窝网络下的子页）：选择基带可用的 5G 和 LTE 频段；锁定到当前能收到的某个小区；一键把所有锁定恢复
+    为自动。能收到的 5G 和 LTE 频段按最近一分钟的平均信号列出，并给出推荐：在信号够用的频段里选载波最宽的一档（n41、n77、
+    n78、n79 优先，其次中频，最后低频）。确认之前不会锁定任何东西。
+  * **Wi-Fi：** 热点频段（2.4 或 5 GHz）、名称和密码；无人连接多久后关闭 Wi-Fi。
   * **电源与温度：** 温度和充电状态；“一键降温”（CPU 省电、充电上限 80 %，原本更低则不动，关闭低延迟），不会改动网络模式；电源模式和充电上限；
     CPU 模式和低延迟。
   * **设备：** 计费起始日、月上限、提醒和断网；指示灯；完整 Web 面板；重置调制解调器、重启、关机。
@@ -80,17 +83,19 @@ release APK，APK 在该次运行的 artifacts 里。推送 `vX.Y.Z` 标签还�
 | 实时网速 | `mu300rates netdev`（`/proc/net/dev`） |
 | 开关、重启、重置调制解调器 | `mu300dash act {op, arg}` |
 | CPU / 电源 / TTL / TCP / 指示灯 / 流量套餐 | `mu300dash cpu_get/cpu_set`、`power_get/power_set`、`ttl_*`、`tcp_*`、`led_*`、`traffic_*` |
-| 热点名称和密码 | `uci get/set/commit wireless`，然后 `network reload` |
-| 网络模式和 EN-DC | `mu300dash lock_get`、`lock_set {kind, val}`，再轮询 `lock_job {id}` 直到结束 |
+| 热点频段、名称和密码 | `uci get/set/delete/commit wireless`，然后 `network reload` |
+| 网络模式、EN-DC、频段和小区锁定 | `mu300dash lock_get`、`lock_set {kind, val}`，再轮询 `lock_job {id}` 直到结束 |
+| 所有锁定恢复自动 | `mu300dash lock_set {kind: reset, val: auto}`，再轮询 `lock_get` 直到结束 |
 | 电池温度、Wi-Fi 空闲关闭 | `mu300dash power_get`（`battery.temp`，单位 0.1 °C）、`power_set` |
 | CPU 低延迟 | `mu300dash cpu_tune {op: lowlatency, state}` |
 | 当前 SIM、热切换、切卡、下次开机的卡 | `mu300dash sim_get`、`sim_set {op: hot\|switch\|default, value}`，再轮询 `sim_get` 直到切换结束 |
 
-方法和参数校验都来自上游仓库的 `openwrt/luci-app-mu300`；应用不会发送面板页面本身不会发的东西。
+`mu300dash` 的方法和参数校验都来自上游仓库的 `openwrt/luci-app-mu300`；应用不会向它发送面板页面本身不会发的东西。热点频段没有
+对应的 `mu300dash` 方法：应用写入的 `wireless` 选项与设备自带的 `mu300-wifi-band` 相同，信道也取自同样的列表（从不用 DFS 信道）。
 
 ## 状态
 
-0.5.1（预发布）。已通过单元测试（解析器、网速计算、对假 rpcd 的 ubus 客户端），并在 Android 14
+0.6.0（预发布）。已通过单元测试（解析器、网速计算、对假 rpcd 的 ubus 客户端），并在 Android 14
 模拟器上对模拟网关试过（登录、实时状态、开关、明暗主题、语言）。widget 在 Pixel 桌面上放置查看过：深色下 4×1、2×2、
 3×2、4×2，浅色下 4×1、4×2，并用显示密度覆盖看了 230 和 270 dp 宽的效果，在线、离线和刷新中三种状态。尚未在真机上验证。
 
@@ -101,3 +106,6 @@ SIM 卡片（0.3.0 新增）已有单元测试（解析 U30 Air 和 F50 的状�
 模拟器上对模拟网关试过。尚未在真实的 U30 Air 上验证。
 
 控制页的新布局（0.4.0）在 Android 14 模拟器上对模拟网关试过：每个标签页、快捷开关、选项、数值对话框、确认框和切卡。
+
+频段与小区、热点频段（0.6.0 新增）已有单元测试（解析、推荐、热点信道，以及对假 rpcd 的更改流程），并在 Android 14 模拟器上
+对模拟网关试过：频段锁定、小区锁定、恢复自动和热点频段切换。尚未在真机上验证。

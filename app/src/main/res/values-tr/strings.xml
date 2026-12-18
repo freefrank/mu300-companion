@@ -253,4 +253,46 @@
     <string name="offline_since">Çevrimdışı · son güncelleme %1$s</string>
     <string name="show_password">Parolayı göster</string>
     <string name="hide_password">Parolayı gizle</string>
+
+    <!-- Bands and cells -->
+    <string name="back">Geri</string>
+    <string name="in_use">Kullanımda</string>
+    <string name="recommended">Önerilen</string>
+    <string name="lock">Kilitle</string>
+    <string name="locked">Kilitli</string>
+    <string name="bands_title">Bantlar ve hücreler</string>
+    <string name="bands_entry_hint">Önerilen bantlar, bant kilidi, hücre kilidi</string>
+    <string name="cells_locked_n">kilitli hücre: %1$d</string>
+    <string name="bands_advice">Önerilen bantlar</string>
+    <string name="bands_no_reading">Henüz hücre ölçümü yok.</string>
+    <string name="bands_advice_hint">Son bir dakikanın sinyaline göre: sinyali iyi olan en geniş bantlar. Hız, hücrenin yoğunluğuna da bağlıdır.</string>
+    <string name="bands_advice_limited">Bir kilit açık; modem yalnızca izin verilenlere bakar. Tüm bantları karşılaştırmak için otomatiğe dönün.</string>
+    <string name="bands_weak">Buradaki tüm sinyaller zayıf: otomatik daha iyi bir seçim.</string>
+    <string name="bands_already_on">Modem zaten önerilen bir bandı kendiliğinden kullanıyor. Kilit onu yalnızca orada tutar.</string>
+    <string name="bands_locked_to_advice">Önerilen bantlara kilitli.</string>
+    <string name="bands_lock">Bant kilidi</string>
+    <string name="lock_bands_to">%1$s kilidi: %2$s</string>
+    <string name="bands_to_auto">%1$s bantları: otomatiğe dön</string>
+    <string name="confirm_lock">Radyo yeniden başlar: yaklaşık 30 saniye mobil veri olmaz. Bu bantların kapsamadığı yerlerde cihaz bu ağ türünü hiç kullanamaz. Kilit modemde saklanır; yeniden başlatmadan sonra ve Android altında da kalır. Devam edilsin mi?</string>
+    <string name="confirm_lock_cell">Radyo yeniden başlar: yaklaşık 30 saniye mobil veri olmaz. Bu hücrenin kapsamı dışında cihaz bu ağ türünde hizmet alamaz; yalnızca yeri değişmeyen bir cihaz için uygundur. Kilit modemde saklanır; yeniden başlatmadan sonra ve Android altında da kalır. Devam edilsin mi?</string>
+    <string name="confirm_unlock">Radyo yeniden başlar: yaklaşık 30 saniye mobil veri olmaz. Devam edilsin mi?</string>
+    <string name="confirm_lock_conflict">Bant kilidi ile hücre kilidi birbiriyle çelişir (%1$s): modem hizmet bulamayabilir.</string>
+    <string name="cells_title">Hücre kilidi</string>
+    <string name="cell_locked_to">Kilitli: %1$s · PCI %2$d</string>
+    <string name="unlock_cells">%1$s kilidini aç</string>
+    <string name="lock_cell_title">Kilitle: %1$s</string>
+    <string name="cells_hint">Aynı ağ türünde ikinci bir kilit birincisine eklenir.</string>
+    <string name="locks_reset">Her şeyi otomatiğe döndür</string>
+    <string name="locks_reset_hint">Ağ modu otomatik, EN-DC açık, tüm bantlar, hücre kilidi yok. Bir kilit cihazı hizmetsiz bırakırsa geri dönüş yolu budur.</string>
+    <string name="confirm_locks_reset">Ağ modu, EN-DC, bant ve hücre kilitleri otomatiğe döner. Radyo yeniden başlar: yaklaşık 30 saniye mobil veri olmaz. Devam edilsin mi?</string>
+    <string name="lock_blocked_sim2">Kilitler yalnızca SIM1\'de çalışır. Cihaz SIM2\'yi kullanıyor.</string>
+    <string name="lock_blocked_hot">Canlı geçiş açıkken kilitler çalışmaz. SIM bölümünden kapatın ve cihazı yeniden başlatın.</string>
+    <string name="wifi_band">Erişim noktası bandı</string>
+    <string name="wifi_band_hint">5 GHz daha hızlıdır, 2.4 GHz daha uzağa ulaşır. Erişim noktası aynı anda yalnızca birini kullanır.</string>
+    <string name="wifi_band_changing">Erişim noktası yeniden başlıyor. Bu telefon ona bağlıysa birazdan yeniden bağlanır.</string>
+    <string name="wifi_band_shared">Radyo aynı zamanda bir Wi-Fi istemcisi; bandı onun ağı belirler.</string>
+    <string name="wifi_band_no5">Wi-Fi için ayarlı ülkede (%1$s) erişim noktasının kullanabileceği 5 GHz kanalı yok.</string>
+    <string name="confirm_wifi_band">Erişim noktası yeniden başlar; bağlı cihazlar, bu telefon da onlardan biriyse, birkaç saniye düşer. Ad ve parola kalır; kanal varsayılana döner. Devam edilsin mi?</string>
+    <string name="wifi_band_done">Erişim noktası %1$s bandında</string>
+    <string name="wifi_band_unconfirmed">Kaydedildi ama erişim noktası zamanında yanıt vermedi. Bu telefonun ona bağlı olduğunu denetleyin.</string>
 </resources>

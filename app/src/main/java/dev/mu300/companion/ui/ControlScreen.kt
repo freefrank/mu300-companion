@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import dev.mu300.companion.R
 import dev.mu300.companion.data.Cooling
 import dev.mu300.companion.data.Gateway
+import dev.mu300.companion.data.Status
+import dev.mu300.companion.data.WifiBand
+import dev.mu300.companion.data.WifiChannels
 import dev.mu300.companion.data.WifiConfig
 import dev.mu300.companion.data.int
 import dev.mu300.companion.data.long
@@ -72,6 +76,11 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
     LaunchedEffect(Unit) { vm.loadControls() }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     val ask: (Confirm) -> Unit = { confirm = it }
+    var bands by rememberSaveable { mutableStateOf(false) }
+    if (bands) {
+        BandsScreen(vm, c, pad, onBack = { bands = false })
+        return
+    }
 
     Column(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding())) {
         QuickTiles(vm, live, c, ask)
@@ -101,8 +110,8 @@ fun ControlScreen(vm: MainViewModel, live: LiveState, c: ControlState, pad: Padd
                 }
             }
             when (section) {
-                0 -> cellular(vm, c, ask)
-                1 -> wifi(vm, c, ask)
+                0 -> cellular(vm, c, ask, onBands = { bands = true })
+                1 -> wifi(vm, live.status, c, ask)
                 2 -> power(vm, live, c, ask)
                 else -> device(vm, c, ask)
             }
@@ -140,8 +149,11 @@ private fun QuickTiles(vm: MainViewModel, live: LiveState, c: ControlState, ask:
 
 // ------------------------------------------------------------------ cellular
 
-private fun LazyListScope.cellular(vm: MainViewModel, c: ControlState, ask: (Confirm) -> Unit) {
-    if (!c.lockUnavailable) item { ModeCard(vm, c, ask) }
+private fun LazyListScope.cellular(vm: MainViewModel, c: ControlState, ask: (Confirm) -> Unit, onBands: () -> Unit) {
+    if (!c.lockUnavailable) {
+        item { ModeCard(vm, c, ask) }
+        item { BandsEntry(c, onBands) }
+    }
     // until sim_get has answered the card holds its place, so the card below does not jump
     if (c.sim != null || !c.simRead) item { SimCard(vm, c) }
     if (c.ttl != null || c.tcp != null) item { TweaksCard(vm, c) }
@@ -175,7 +187,8 @@ private fun TweaksCard(vm: MainViewModel, c: ControlState) {
 
 // ------------------------------------------------------------------ Wi-Fi
 
-private fun LazyListScope.wifi(vm: MainViewModel, c: ControlState, ask: (Confirm) -> Unit) {
+private fun LazyListScope.wifi(vm: MainViewModel, s: Status?, c: ControlState, ask: (Confirm) -> Unit) {
+    c.wifi?.takeIf { it.radio != null }?.let { w -> item { WifiBandCard(vm, s, c, w, ask) } }
     c.wifi?.let { w -> item { HotspotCard(vm, c, w, ask) } }
     c.power?.takeIf { it.has("conf") }?.let { pw ->
         item {
@@ -192,6 +205,39 @@ private fun LazyListScope.wifi(vm: MainViewModel, c: ControlState, ask: (Confirm
                     vm.setValue("power_set", JSONObject().put("op", "set").put("key", "$profile.WIFI_IDLE").put("value", v), reload = "power_get")
                 }
             }
+        }
+    }
+}
+
+/** The hotspot's band: one at a time on this chip. */
+@Composable
+private fun WifiBandCard(vm: MainViewModel, s: Status?, c: ControlState, w: WifiConfig, ask: (Confirm) -> Unit) {
+    // the status follows a change made elsewhere too (the U30 Air's Wi-Fi key)
+    val now = WifiBand.of(s?.wifi?.band) ?: w.band
+    val title = stringResource(R.string.wifi_band)
+    val text = stringResource(R.string.confirm_wifi_band)
+    SectionCard(title, Icons.Filled.Wifi) {
+        val has5 = WifiChannels.change(WifiBand.GHZ5, w.country) != null
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WifiBand.entries.forEach { b ->
+                FilterChip(
+                    selected = (c.wifiBandTarget ?: now) == b,
+                    onClick = { if (b != now) ask(Confirm("$title: ${b.label}", text) { vm.setWifiBand(b) }) },
+                    label = { Text(b.label) },
+                    enabled = !w.shared && "wifi_cfg" !in c.pending && (b == WifiBand.GHZ24 || has5),
+                )
+            }
+        }
+        val running = s?.wifi?.takeIf { it.up && c.wifiBandTarget == null }
+        when {
+            c.wifiBandTarget != null -> Hint(stringResource(R.string.wifi_band_changing))
+            w.shared -> Hint(stringResource(R.string.wifi_band_shared))
+            !has5 -> Hint(stringResource(R.string.wifi_band_no5, w.country ?: WifiChannels.DEFAULT_COUNTRY))
+            running?.channel != null -> Hint(
+                stringResource(R.string.wifi_band_hint) + "\n" +
+                    listOfNotNull(stringResource(R.string.channel) + " " + running.channel, running.width).joinToString(" · "),
+            )
+            else -> Hint(stringResource(R.string.wifi_band_hint))
         }
     }
 }
