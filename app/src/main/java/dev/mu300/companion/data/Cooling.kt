@@ -108,13 +108,14 @@ object Cooling {
         val endc = o.str("endc")?.let { it == "1" }
         val caps = o.optJSONObject("caps")
         val nr = Bands.lockable(Rat.NR, caps?.str("nr"))
-        val lte = Bands.lockable(Rat.LTE, caps?.str("lte"))
+        val lteNow = o.optJSONObject("lte")
+        val lte = Bands.wholeLte(lteNow?.str("raw")) ?: Bands.lockable(Rat.LTE, caps?.str("lte"))
         return LockState(
             mode, endc, o.long("ts"), busy = false, error = null,
             nrBands = nr,
             lteBands = lte,
             nrLocked = Bands.locked(o.optJSONObject("nr")?.str("locked"), nr),
-            lteLocked = Bands.locked(o.optJSONObject("lte")?.str("locked"), lte),
+            lteLocked = Bands.locked(lteNow?.str("locked"), lte),
             cells = o.optJSONArray("cells").strings().mapNotNull { Bands.lockedCell(it) },
             reset = reset,
         )

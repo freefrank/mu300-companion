@@ -91,6 +91,13 @@ object Bands {
         return (if (rat == Rat.NR) l.filter { it in NR_LOCKABLE } else l).distinct().sorted()
     }
 
+    /**
+     * Every LTE band of a modem whose mask ([raw], lock_get's) reads back as its whole table, which is no lock: most
+     * U30 Air firmwares have 8 bands where the backend lists 19, and so reports these 8 as locked (upstream PR 587).
+     */
+    fun wholeLte(raw: String?): List<Int>? =
+        if (raw?.filterNot { it.isWhitespace() } == "0,450,0,149,0") listOf(1, 3, 5, 8, 34, 39, 40, 41) else null
+
     /** The locked bands; empty is automatic. The modem reads a cleared NR lock back as every band it can carry. */
     fun locked(list: String?, lockable: List<Int>): List<Int> {
         val l = parse(list)
