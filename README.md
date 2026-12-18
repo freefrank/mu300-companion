@@ -112,7 +112,7 @@ same `wireless` options as the device's own `mu300-wifi-band`, with a channel fr
 
 ## Status
 
-0.7.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.7.1 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
 languages). The widget was placed on the Pixel launcher at 4x1, 2x2, 3x2 and 4x2 (dark), 4x1 and 4x2
 (light), and at 230 and 270 dp widths through a display density override, online, offline and refreshing. Not yet

@@ -3,7 +3,6 @@ package dev.mu300.companion.data
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.Network
 import android.net.NetworkCapabilities
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -15,6 +14,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.Inet4Address
+import javax.net.SocketFactory
 
 /**
  * Finds the gateway without asking: the default-route gateway of each local network (Wi-Fi, USB, Ethernet), then
@@ -25,7 +25,7 @@ object GatewayDiscovery {
 
     enum class Kind { MU300_PANEL, OPENWRT, OTHER }
 
-    data class Candidate(val host: String, val fromNetwork: Boolean, val network: Network?)
+    data class Candidate(val host: String, val fromNetwork: Boolean, val sockets: SocketFactory?)
 
     data class Found(val host: String, val kind: Kind, val https: Boolean, val fromNetwork: Boolean)
 
@@ -49,16 +49,19 @@ object GatewayDiscovery {
                 lp.routes.filter { it.isDefaultRoute }.mapNotNull { it.gateway as? Inet4Address }
                     .forEach { gw ->
                         val h = gw.hostAddress ?: return@forEach
-                        if (h != "0.0.0.0") out.putIfAbsent(h, Candidate(h, true, n))
+                        if (h != "0.0.0.0") out.putIfAbsent(h, Candidate(h, true, HttpFactory.socketsOn(context, n)))
                     }
             }
         }
         saved?.takeIf { it.isNotBlank() }?.let {
-            out.putIfAbsent(it, Candidate(it, false, HttpFactory.networkFor(context, it)))
+            out.putIfAbsent(it, Candidate(it, false, sockets(context, it)))
         }
-        KNOWN.forEach { out.putIfAbsent(it, Candidate(it, false, HttpFactory.networkFor(context, it))) }
+        KNOWN.forEach { out.putIfAbsent(it, Candidate(it, false, sockets(context, it))) }
         return out.values.toList()
     }
+
+    private fun sockets(context: Context, host: String): SocketFactory? =
+        HttpFactory.networkFor(context, host)?.let { HttpFactory.socketsOn(context, it) }
 
     /** Probes every candidate at once; returns those that answered, the MU300 panel first. */
     suspend fun probe(candidates: List<Candidate>): List<Found> = coroutineScope {
@@ -69,7 +72,7 @@ object GatewayDiscovery {
     suspend fun discover(context: Context, saved: String?): List<Found> = probe(candidates(context, saved))
 
     private suspend fun probeOne(c: Candidate): Found? = withContext(Dispatchers.IO) {
-        val client = HttpFactory.probeClient(c.network)
+        val client = HttpFactory.probeClient(c.sockets)
         // redirects are not followed: an http -> https redirect on the same host is tried by hand, anything else
         // (a captive portal's login page) is not the panel
         var https = false

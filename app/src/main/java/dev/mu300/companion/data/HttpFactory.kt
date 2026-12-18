@@ -8,7 +8,10 @@ import okhttp3.OkHttpClient
 import java.net.ConnectException
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.SocketAddress
+import java.net.SocketException
 import javax.net.SocketFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -58,7 +61,7 @@ object HttpFactory {
     }
 
     /** A short-timeout client for probing candidate addresses; no TLS checks, it only reads a public static file. */
-    fun probeClient(network: Network?): OkHttpClient {
+    fun probeClient(sockets: SocketFactory?): OkHttpClient {
         val tm = TofuTrustManager(null) {}
         val ssl = SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), SecureRandom()) }
         val b = OkHttpClient.Builder()
@@ -69,11 +72,16 @@ object HttpFactory {
             .followSslRedirects(false)
             .sslSocketFactory(ssl.socketFactory, tm)
             .hostnameVerifier { _, _ -> true }
-        network?.let { b.socketFactory(it.socketFactory) }
+        sockets?.let { b.socketFactory(it) }
         return b.build()
     }
 
-    /** The network whose own address range holds [host] (an IPv4 literal), or null. */
+    /** Sockets that reach the gateway over [network] and no other, also while a VPN is on. */
+    fun socketsOn(context: Context, network: Network): SocketFactory = LocalSocketFactory(network.socketFactory) {
+        context.getSystemService(ConnectivityManager::class.java)?.getLinkProperties(network)
+            ?.linkAddresses.orEmpty().map { it.address }.toSet()
+    }
+
     /** A Wi-Fi, Ethernet or USB network, for a gateway behind another router on the phone's LAN. */
     @SuppressLint("MissingPermission")
     fun localNetwork(context: Context): Network? {
@@ -87,6 +95,7 @@ object HttpFactory {
         }
     }
 
+    /** The network whose own address range holds [host] (an IPv4 literal), or null. */
     @SuppressLint("MissingPermission")
     fun networkFor(context: Context, host: String): Network? {
         val target = ipv4(host) ?: return null
@@ -143,11 +152,11 @@ object HttpFactory {
  */
 class GatewaySocketFactory(private val context: Context, private val host: String) : SocketFactory() {
     private fun pick(): SocketFactory {
-        HttpFactory.networkFor(context, host)?.let { return it.socketFactory }
+        HttpFactory.networkFor(context, host)?.let { return HttpFactory.socketsOn(context, it) }
         val ip = HttpFactory.ipv4(host)
         if (ip != null && HttpFactory.isPrivate(ip)) {
             // not on-link: maybe behind the router of the phone's Wi-Fi; never over mobile data
-            HttpFactory.localNetwork(context)?.let { return it.socketFactory }
+            HttpFactory.localNetwork(context)?.let { return HttpFactory.socketsOn(context, it) }
             throw ConnectException("No local network reaches $host")
         }
         return getDefault()
@@ -159,6 +168,53 @@ class GatewaySocketFactory(private val context: Context, private val host: Strin
     override fun createSocket(a: InetAddress?, port: Int): Socket = pick().createSocket(a, port)
     override fun createSocket(a: InetAddress?, port: Int, la: InetAddress?, lp: Int): Socket =
         pick().createSocket(a, port, la, lp)
+}
+
+/**
+ * [bound]'s sockets, or where they are refused, ones that must come out on one of [addresses]. While a VPN that apps may
+ * not bypass is on (Tailscale), Android refuses to bind a socket to the Wi-Fi (EPERM), though the VPN itself leaves the
+ * local network alone and an ordinary socket gets there.
+ */
+internal class LocalSocketFactory(
+    private val bound: SocketFactory,
+    private val addresses: () -> Set<InetAddress>,
+) : SocketFactory() {
+    override fun createSocket(): Socket = try {
+        bound.createSocket()
+    } catch (e: SocketException) {
+        LocalSocket(addresses())
+    }
+
+    override fun createSocket(h: String?, port: Int): Socket = open(InetSocketAddress(h, port))
+    override fun createSocket(h: String?, port: Int, la: InetAddress?, lp: Int): Socket =
+        open(InetSocketAddress(h, port), InetSocketAddress(la, lp))
+    override fun createSocket(a: InetAddress?, port: Int): Socket = open(InetSocketAddress(a, port))
+    override fun createSocket(a: InetAddress?, port: Int, la: InetAddress?, lp: Int): Socket =
+        open(InetSocketAddress(a, port), InetSocketAddress(la, lp))
+
+    private fun open(to: SocketAddress, from: SocketAddress? = null): Socket = createSocket().apply {
+        try {
+            from?.let { bind(it) }
+            connect(to)
+        } catch (e: Exception) {
+            close()
+            throw e
+        }
+    }
+}
+
+/**
+ * A socket closed right after it connects, before anything is sent, unless it left from one of [allowed]: a VPN that
+ * takes all traffic, or mobile data, would otherwise get the password.
+ */
+internal class LocalSocket(private val allowed: Set<InetAddress>) : Socket() {
+    override fun connect(endpoint: SocketAddress?, timeout: Int) {
+        super.connect(endpoint, timeout)
+        if (localAddress !in allowed) {
+            close()
+            throw ConnectException("No local network reaches $endpoint")
+        }
+    }
 }
 
 /** Trust on first use: the first certificate seen is kept (and reported once); any other is refused after it. */
