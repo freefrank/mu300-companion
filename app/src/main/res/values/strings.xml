@@ -293,7 +293,8 @@
     <string name="locks_reset">Everything back to automatic</string>
     <string name="locks_reset_hint">Network mode automatic, EN-DC on, all bands, no cell lock. The way back when a lock leaves the device without service.</string>
     <string name="confirm_locks_reset">Network mode, EN-DC, band locks and cell locks all go back to automatic. The radio restarts: no mobile data for about 30 seconds. Continue?</string>
-    <string name="lock_blocked_sim2">Locks work on SIM1 only. The device is on SIM2.</string>
+    <string name="lock_blocked_sim2">The system on the device cannot lock bands or cells on SIM2.</string>
+    <string name="lock_sim2_nr_only">On SIM2 only the 5G bands and cells can be locked.</string>
     <string name="lock_blocked_hot">Locks do not work while SIM hot switching is on. Turn it off under SIM and reboot the device.</string>
     <string name="wifi_band">Hotspot band</string>
     <string name="wifi_band_hint">5 GHz is faster, 2.4 GHz reaches further. The hotspot runs on one at a time.</string>

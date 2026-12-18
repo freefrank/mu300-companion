@@ -285,7 +285,8 @@
     <string name="locks_reset">全部恢复自动</string>
     <string name="locks_reset_hint">网络模式自动、EN-DC 开启、所有频段、不锁小区。锁定后没有信号时用它恢复。</string>
     <string name="confirm_locks_reset">网络模式、EN-DC、频段锁定和小区锁定全部恢复自动。射频会重启，移动数据中断约 30 秒。继续？</string>
-    <string name="lock_blocked_sim2">只有 SIM1 支持锁定，设备当前使用 SIM2。</string>
+    <string name="lock_blocked_sim2">设备当前的系统不支持在 SIM2 上锁定频段或小区。</string>
+    <string name="lock_sim2_nr_only">SIM2 只能锁定 5G 频段和小区。</string>
     <string name="lock_blocked_hot">SIM 热切换开启时不能锁定。请在 SIM 卡片里关闭热切换并重启设备。</string>
     <string name="wifi_band">热点频段</string>
     <string name="wifi_band_hint">5 GHz 更快，2.4 GHz 覆盖更远。热点同一时间只能用一个频段。</string>
