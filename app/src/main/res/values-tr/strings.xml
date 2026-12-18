@@ -285,7 +285,8 @@
     <string name="locks_reset">Her şeyi otomatiğe döndür</string>
     <string name="locks_reset_hint">Ağ modu otomatik, EN-DC açık, tüm bantlar, hücre kilidi yok. Bir kilit cihazı hizmetsiz bırakırsa geri dönüş yolu budur.</string>
     <string name="confirm_locks_reset">Ağ modu, EN-DC, bant ve hücre kilitleri otomatiğe döner. Radyo yeniden başlar: yaklaşık 30 saniye mobil veri olmaz. Devam edilsin mi?</string>
-    <string name="lock_blocked_sim2">Kilitler yalnızca SIM1\'de çalışır. Cihaz SIM2\'yi kullanıyor.</string>
+    <string name="lock_blocked_sim2">Cihazdaki sistem SIM2\'de bant veya hücre kilitleyemiyor.</string>
+    <string name="lock_sim2_nr_only">SIM2\'de yalnızca 5G bantları ve hücreleri kilitlenebilir.</string>
     <string name="lock_blocked_hot">Canlı geçiş açıkken kilitler çalışmaz. SIM bölümünden kapatın ve cihazı yeniden başlatın.</string>
     <string name="wifi_band">Erişim noktası bandı</string>
     <string name="wifi_band_hint">5 GHz daha hızlıdır, 2.4 GHz daha uzağa ulaşır. Erişim noktası aynı anda yalnızca birini kullanır.</string>

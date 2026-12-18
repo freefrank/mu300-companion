@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 - 2026-12-18
+
+- Bands and cells on SIM2: the 5G bands and cells can be locked where the system on the device supports it. The app
+  finds out by itself, without changing anything on the modem; the LTE locks and the reset of every lock stay off there.
+- Where the device's system cannot lock on SIM2, the page says that it is the system.
+- A U30 Air with no LTE lock no longer shows its eight LTE bands as locked.
+
 ## 0.6.0 - 2026-12-18
 
 - Bands and cells, a new page under Control > Cellular: choose the 5G and LTE bands the modem may use, lock it to one

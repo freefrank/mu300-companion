@@ -32,6 +32,8 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
     the cells it receives; one button that puts every lock back to automatic. The 5G and LTE bands it receives are
     listed by signal, averaged over the last minute, with a recommendation: the widest carriers (n41, n77, n78 and n79
     before mid bands before low bands) whose signal is good enough. Nothing is locked until you confirm it.
+    On SIM2 only the 5G bands and cells can be locked, and only where the device's system supports it
+    ([mu300-linux#460](https://github.com/dikeckaan/mu300-linux/pull/460)).
   * **Wi-Fi:** the hotspot's band (2.4 or 5 GHz), name and password; how long the Wi-Fi stays on with no one connected.
   * **Power:** the temperatures with the charging state, and a "Cool down" preset (CPU power saving, charge limit 80 % unless it is lower
     already, low latency off) that never touches the network mode; power profile and charge limit; CPU profile and
@@ -110,7 +112,7 @@ same `wireless` options as the device's own `mu300-wifi-band`, with a channel fr
 
 ## Status
 
-0.6.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
+0.7.0 (pre-release). Unit-tested (parser, rate meter, ubus client against a fake rpcd) and
 tried on an Android 14 emulator against a simulated gateway (login, live status, switches, light/dark,
 languages). The widget was placed on the Pixel launcher at 4x1, 2x2, 3x2 and 4x2 (dark), 4x1 and 4x2
 (light), and at 230 and 270 dp widths through a display density override, online, offline and refreshing. Not yet

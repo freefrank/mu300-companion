@@ -89,6 +89,9 @@ internal fun BandsScreen(vm: MainViewModel, c: ControlState, pad: PaddingValues,
     val l = c.lock?.takeIf { it.known }
     val blocked = lockBlocked(c)
     val enabled = l != null && blocked == null && c.lockTarget == null
+    // on SIM2 the backend takes the 5G locks at most
+    val sim2 = c.sim?.active == 2
+    val enabledFor: (Rat) -> Boolean = { enabled && (!sim2 || it == Rat.NR) }
 
     Column(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding())) {
         Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -100,7 +103,7 @@ internal fun BandsScreen(vm: MainViewModel, c: ControlState, pad: PaddingValues,
             if (c.lockTarget != null) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         // above the list: in sight wherever the page is scrolled to
-        (c.lockNote ?: blocked)?.let { Notice(it) }
+        (c.lockNote ?: blocked ?: if (sim2) stringResource(R.string.lock_sim2_nr_only) else null)?.let { Notice(it) }
         LazyColumn(
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, pad.calculateBottomPadding() + 16.dp),
             verticalArrangement = CardSpacing,
@@ -115,10 +118,10 @@ internal fun BandsScreen(vm: MainViewModel, c: ControlState, pad: PaddingValues,
                     }
                 }
             } else {
-                item { AdviceCard(vm, l, c.radio, enabled, ask) }
-                item { BandsCard(vm, c, l, enabled, ask) }
-                item { CellsCard(vm, l, c.radio, enabled, ask) }
-                item { ResetCard(vm, enabled, ask) }
+                item { AdviceCard(vm, l, c.radio, enabledFor, ask) }
+                item { BandsCard(vm, c, l, enabledFor, ask) }
+                item { CellsCard(vm, l, c.radio, enabledFor, ask) }
+                if (!sim2) item { ResetCard(vm, enabled, ask) }
             }
         }
     }
@@ -133,7 +136,7 @@ internal fun BandsScreen(vm: MainViewModel, c: ControlState, pad: PaddingValues,
 internal fun lockBlocked(c: ControlState): String? {
     val sim = c.sim ?: return null
     return when {
-        sim.active == 2 -> stringResource(R.string.lock_blocked_sim2)
+        sim.active == 2 -> if (c.sim2Nr) null else stringResource(R.string.lock_blocked_sim2)
         sim.liveSwitch && sim.hot && sim.available -> stringResource(R.string.lock_blocked_hot)
         else -> null
     }
@@ -159,7 +162,7 @@ private fun signal(c: RadioCell) = listOfNotNull(
 // ------------------------------------------------------------ recommendation
 
 @Composable
-private fun AdviceCard(vm: MainViewModel, l: LockState, radio: Radio?, enabled: Boolean, ask: (Confirm) -> Unit) {
+private fun AdviceCard(vm: MainViewModel, l: LockState, radio: Radio?, enabled: (Rat) -> Boolean, ask: (Confirm) -> Unit) {
     SectionCard(stringResource(R.string.bands_advice), Icons.Filled.Recommend) {
         val advice = radio?.let { r -> Rat.entries.map { Bands.advise(it, r, l.bands(it)) }.filter { it.bands.isNotEmpty() } }
         if (advice.isNullOrEmpty()) {
@@ -168,7 +171,7 @@ private fun AdviceCard(vm: MainViewModel, l: LockState, radio: Radio?, enabled: 
         }
         advice.forEachIndexed { i, a ->
             if (i > 0) Divider()
-            AdviceRows(vm, l, a, enabled, ask)
+            AdviceRows(vm, l, a, enabled(a.rat), ask)
         }
         Spacer(Modifier.height(4.dp))
         val limited = l.nrLocked.isNotEmpty() || l.lteLocked.isNotEmpty() || l.cells.isNotEmpty()
@@ -233,13 +236,13 @@ private fun bandConfirm(l: LockState, rat: Rat, bands: Collection<Int>): String 
 }
 
 @Composable
-private fun BandsCard(vm: MainViewModel, c: ControlState, l: LockState, enabled: Boolean, ask: (Confirm) -> Unit) {
+private fun BandsCard(vm: MainViewModel, c: ControlState, l: LockState, enabled: (Rat) -> Boolean, ask: (Confirm) -> Unit) {
     SectionCard(stringResource(R.string.bands_lock), Icons.Filled.SignalCellularAlt) {
         Rat.entries.forEachIndexed { i, rat ->
             if (i > 0) Divider()
             // a change under way shows on the chips, as on the network mode's
             val target = c.lockTarget?.takeIf { it.first == rat.key }?.second
-            BandChips(vm, l, rat, target?.split(',')?.mapNotNull { it.toIntOrNull() }, enabled, ask)
+            BandChips(vm, l, rat, target?.split(',')?.mapNotNull { it.toIntOrNull() }, enabled(rat), ask)
         }
     }
 }
@@ -282,7 +285,7 @@ private fun BandChips(vm: MainViewModel, l: LockState, rat: Rat, target: List<In
 // --------------------------------------------------------------- cell locks
 
 @Composable
-private fun CellsCard(vm: MainViewModel, l: LockState, radio: Radio?, enabled: Boolean, ask: (Confirm) -> Unit) {
+private fun CellsCard(vm: MainViewModel, l: LockState, radio: Radio?, enabled: (Rat) -> Boolean, ask: (Confirm) -> Unit) {
     SectionCard(stringResource(R.string.cells_title), Icons.Filled.CellTower) {
         val unlockText = stringResource(R.string.confirm_unlock)
         l.cells.groupBy { it.rat }.forEach { (rat, cells) ->
@@ -297,7 +300,7 @@ private fun CellsCard(vm: MainViewModel, l: LockState, radio: Radio?, enabled: B
                     }
                 }
                 OutlinedButton(
-                    onClick = { ask(Confirm(title, unlockText) { vm.setLock("cell", "off-${rat.key}") }) }, enabled = enabled,
+                    onClick = { ask(Confirm(title, unlockText) { vm.setLock("cell", "off-${rat.key}") }) }, enabled = enabled(rat),
                 ) { Text(title) }
             }
         }
@@ -307,8 +310,8 @@ private fun CellsCard(vm: MainViewModel, l: LockState, radio: Radio?, enabled: B
             compareByDescending<RadioCell> { it.serving }.thenBy { it.rat }.thenByDescending { it.rsrp ?: -999.0 },
         )
         if (cells.isEmpty()) Hint(stringResource(R.string.bands_no_reading))
-        cells.take(MAX_CELLS).forEach { CellRow(vm, l, it, enabled, ask) }
-        if (cells.size > MAX_CELLS) MoreDetails { cells.drop(MAX_CELLS).forEach { CellRow(vm, l, it, enabled, ask) } }
+        cells.take(MAX_CELLS).forEach { CellRow(vm, l, it, enabled(it.rat), ask) }
+        if (cells.size > MAX_CELLS) MoreDetails { cells.drop(MAX_CELLS).forEach { CellRow(vm, l, it, enabled(it.rat), ask) } }
         Hint(stringResource(R.string.cells_hint))
     }
 }

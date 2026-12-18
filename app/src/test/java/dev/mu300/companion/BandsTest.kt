@@ -186,6 +186,7 @@ class BandsTest {
     private var lockReply: (Int) -> JSONObject = { reading(1) }
     private var wireless = JSONObject()
     private var dropReload = false
+    private var setReply: String? = null
 
     @Before
     fun setUp() {
@@ -205,7 +206,7 @@ class BandsTest {
                 calls += name to args
                 return when (name) {
                     "mu300dash.lock_set" -> result(
-                        JSONObject("""{"ok":1,"started":1,"queued":0}""").apply { if (args.getString("kind") != "reset") put("job", "aB3dE5gH9k") },
+                        setReply?.let { JSONObject(it) } ?: JSONObject("""{"ok":1,"started":1,"queued":0}""").apply { if (args.getString("kind") != "reset") put("job", "aB3dE5gH9k") },
                     )
                     "mu300dash.lock_job" -> result(JSONObject("""{"state":"done","ok":1,"error":null}"""))
                     "mu300dash.lock_get" -> result(lockReply(gets++))
@@ -247,6 +248,30 @@ class BandsTest {
         val gw = gateway()
         assertTrue(gw.changeLock("lte", "", gw.lockGet(), pause = noWait) is LockOutcome.Confirmed)
         assertEquals("", calls.first { it.first == "mu300dash.lock_set" }.second.getString("val"))
+    }
+
+    @Test
+    fun aU30AirsWholeLteTableIsNoLock() {
+        // read on a U30 Air with nothing locked
+        val l = Cooling.lock(JSONObject("""{"auto_apply":1,"ts":1797530990,"mode":{"label":"auto","work":"134"},"endc":"1",
+            "lte":{"locked":"34,39,40,41,1,3,5,8","raw":"0,450,0,149,0"},"nr":{"locked":"","raw":"0,0,0"},"cell":"","cells":[],
+            "caps":{"nr":"1,5,6,8,28,41,78","lte":"1,2,3,4,5,7,8,12,17,20,28,34,38,39,40,41,42,43,66"}}"""))
+        assertEquals(emptyList<Int>(), l.lteLocked)
+        assertEquals(listOf(1, 3, 5, 8, 34, 39, 40, 41), l.lteBands)
+        assertEquals(listOf(1, 5, 8, 28, 41, 78), l.nrBands)
+    }
+
+    @Test
+    fun sim2LocksAreAskedForWithoutAWrite() = runTest {
+        lockReply = { reading(40) }
+        setReply = """{"ok":0,"error":"None of these bands is supported by this modem"}"""
+        assertTrue(gateway().locksNrOnSim2())
+        assertEquals("999", calls.first { it.first == "mu300dash.lock_set" }.second.getString("val"))
+        setReply = """{"ok":0,"error":"Band, mode and cell locks are not supported for SIM2 yet"}"""
+        assertFalse(gateway().locksNrOnSim2())
+        // a backend from before it refused: it starts a job, whose helper refuses SIM2
+        setReply = null
+        assertFalse(gateway().locksNrOnSim2())
     }
 
     private fun reset(state: String, ts: Long, end: Long, error: String? = null) =

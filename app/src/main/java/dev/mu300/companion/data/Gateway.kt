@@ -120,6 +120,22 @@ class Gateway(val creds: Credentials, private val client: UbusClient) {
         return LockOutcome.Unconfirmed(last)
     }
 
+    /**
+     * Whether the backend locks NR bands and cells on SIM2 (upstream PR 460; LTE, the mode and the reset stay refused
+     * there). No reading says so, so it is asked for a band no modem has: a backend that takes SIM2 refuses the band,
+     * an older one refuses SIM2, and neither writes anything. Only to be asked while SIM2 is in use.
+     */
+    suspend fun locksNrOnSim2(): Boolean {
+        // without a reading the backend has no capabilities to refuse the band by
+        if (!lockGet().known) return false
+        return try {
+            set("lock_set", JSONObject().put("kind", "nr").put("val", "999"))
+            false
+        } catch (e: ActionException) {
+            e.message == "None of these bands is supported by this modem"
+        }
+    }
+
     /** The SIM in use and the dual-SIM switch (mu300dash sim_get); null where the device has no SIM choice. */
     suspend fun simGet(): SimState? = Sim.state(client.call("mu300dash", "sim_get"))
 

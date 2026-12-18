@@ -106,6 +106,8 @@ data class ControlState(
     val simTarget: Int? = null,
     /** sim_get has answered once (with a state or without a SIM choice). */
     val simRead: Boolean = false,
+    /** SIM2 is in use and the backend locks NR bands and cells on it, though nothing else (Gateway.locksNrOnSim2). */
+    val sim2Nr: Boolean = false,
 )
 
 /** One step of the cooling preset. */
@@ -570,7 +572,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val st = quiet { gw.simGet() }
             controls.update { it.copy(sim = st, simRead = true) }
+            readSim2Nr(gw)
         }
+    }
+
+    /** Asked again each time the SIM is read: the backend can be updated and the SIM switched meanwhile. */
+    private suspend fun readSim2Nr(gw: Gateway) {
+        val c = controls.value
+        if (c.lockTarget != null || c.simTarget != null) return
+        val nr = c.sim?.active == 2 && quiet { gw.locksNrOnSim2() } == true
+        controls.update { it.copy(sim2Nr = nr) }
     }
 
     /** sim_set default (1|2, the next boot) or hot (1|0), then the state read back. */
@@ -610,6 +621,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             controls.update { it.copy(simTarget = null) }
         }
         st?.let { s -> controls.update { it.copy(sim = s) } }
+        readSim2Nr(gw)
         emit(
             when (st?.result) {
                 "switched" -> str(R.string.sim_switched, n)
