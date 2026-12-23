@@ -146,6 +146,7 @@
     <string name="err_cert_changed">网关证书已变化。只有在你重置或重装过设备时才信任新证书。</string>
     <string name="err_tls">安全连接失败：%1$s</string>
     <string name="err_unreachable">无法连接网关</string>
+    <string name="err_vpn">手机上的 VPN 接管了到网关的连接。请在 VPN 里排除本应用；或者先关掉 VPN，勾选“使用 HTTPS”登录一次，之后开着 VPN 也能用</string>
     <string name="err_timeout">网关响应超时</string>
     <string name="err_busy">忙：%1$s</string>
     <string name="err_refused">被拒绝：%1$s</string>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 - 2026-12-23
+
+- The app reaches the device while a VPN takes all of the phone's traffic (Clash and the like), once it has signed in
+  with "Use HTTPS": the device's known certificate is checked before the password is sent.
+- The app reaches a device that shares its own subnet over Tailscale, also with the phone away from its Wi-Fi.
+- When a VPN is in the way, the app says so and how to fix it, instead of "cannot be reached".
+
 ## 0.7.1 - 2026-12-18
 
 - The app reaches the device while a VPN such as Tailscale is on, as long as the VPN leaves the local network alone.

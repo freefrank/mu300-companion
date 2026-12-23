@@ -49,7 +49,7 @@ object GatewayDiscovery {
                 lp.routes.filter { it.isDefaultRoute }.mapNotNull { it.gateway as? Inet4Address }
                     .forEach { gw ->
                         val h = gw.hostAddress ?: return@forEach
-                        if (h != "0.0.0.0") out.putIfAbsent(h, Candidate(h, true, HttpFactory.socketsOn(context, n)))
+                        if (h != "0.0.0.0") out.putIfAbsent(h, Candidate(h, true, HttpFactory.socketsOn(context, n, h, anyWay = true)))
                     }
             }
         }
@@ -60,8 +60,9 @@ object GatewayDiscovery {
         return out.values.toList()
     }
 
+    // any way will do for a probe: it sends nothing secret
     private fun sockets(context: Context, host: String): SocketFactory? =
-        HttpFactory.networkFor(context, host)?.let { HttpFactory.socketsOn(context, it) }
+        HttpFactory.networkFor(context, host)?.let { HttpFactory.socketsOn(context, it, host, anyWay = true) }
 
     /** Probes every candidate at once; returns those that answered, the MU300 panel first. */
     suspend fun probe(candidates: List<Candidate>): List<Found> = coroutineScope {

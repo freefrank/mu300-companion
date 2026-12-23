@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.RouteInfo
+import android.os.Build
 import okhttp3.OkHttpClient
 import java.net.ConnectException
 import java.net.Inet4Address
@@ -49,7 +52,10 @@ object HttpFactory {
             .followRedirects(false)
             .followSslRedirects(false)
         // resolved for every new connection: the phone may join, leave or rejoin the gateway's Wi-Fi at any time
-        context?.let { ctx -> b.socketFactory(GatewaySocketFactory(ctx.applicationContext, hostOnly(host))) }
+        context?.let { ctx ->
+            // a known certificate proves the gateway whichever way it is reached; without one the way has to be trusted
+            b.socketFactory(GatewaySocketFactory(ctx.applicationContext, hostOnly(host), anyWay = https && pin != null))
+        }
         if (https) {
             val tm = TofuTrustManager(pin, onPin)
             val ssl = SSLContext.getInstance("TLS").apply { init(null, arrayOf(tm), SecureRandom()) }
@@ -76,10 +82,45 @@ object HttpFactory {
         return b.build()
     }
 
-    /** Sockets that reach the gateway over [network] and no other, also while a VPN is on. */
-    fun socketsOn(context: Context, network: Network): SocketFactory = LocalSocketFactory(network.socketFactory) {
-        context.getSystemService(ConnectivityManager::class.java)?.getLinkProperties(network)
-            ?.linkAddresses.orEmpty().map { it.address }.toSet()
+    /**
+     * Sockets that reach [host] over [network], or over a VPN that has a route of its own to it, and no other way; with
+     * [anyWay], also over a VPN that takes all traffic.
+     */
+    fun socketsOn(context: Context, network: Network, host: String, anyWay: Boolean = false): SocketFactory =
+        LocalSocketFactory(network.socketFactory) {
+            if (anyWay) null else context.getSystemService(ConnectivityManager::class.java)?.getLinkProperties(network)
+                ?.linkAddresses.orEmpty().map { it.address }.toSet() + vpnAddresses(context, host)
+        }
+
+    /** This phone's addresses on the VPNs that lead to [host]'s own subnet (a Tailscale subnet router), else none. */
+    @SuppressLint("MissingPermission")
+    fun vpnAddresses(context: Context, host: String): Set<InetAddress> {
+        val target = ipv4(host)?.takeIf { isPrivate(it) } ?: return emptySet()
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return emptySet()
+        @Suppress("DEPRECATION")
+        return cm.allNetworks.filter { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }
+            .mapNotNull { cm.getLinkProperties(it) }
+            .filter { lp ->
+                leadsTo(target, lp.routes.mapNotNull { r ->
+                    val a = r.destination.address as? Inet4Address ?: return@mapNotNull null
+                    // a VPN's excluded ranges are routes too, of another type
+                    val used = Build.VERSION.SDK_INT < 33 || r.type == RouteInfo.RTN_UNICAST
+                    Route(a, r.destination.prefixLength, used)
+                })
+            }
+            .flatMap { lp -> lp.linkAddresses.map { it.address } }.toSet()
+    }
+
+    /** One IPv4 route of a VPN; [used] is false for a range the VPN leaves alone. */
+    data class Route(val to: Inet4Address, val prefix: Int, val used: Boolean = true)
+
+    /**
+     * Whether the route [routes] have for [target] is to its own subnet. A VPN that takes all traffic or a wide private
+     * range does not count: another device may have the gateway's address there, and would get the password.
+     */
+    fun leadsTo(target: Inet4Address, routes: List<Route>): Boolean {
+        val best = routes.filter { sameSubnet(it.to, target, it.prefix) }.maxByOrNull { it.prefix } ?: return false
+        return best.used && best.prefix >= 24
     }
 
     /** A Wi-Fi, Ethernet or USB network, for a gateway behind another router on the phone's LAN. */
@@ -89,9 +130,9 @@ object HttpFactory {
         @Suppress("DEPRECATION")
         return cm.allNetworks.firstOrNull { n ->
             val c = cm.getNetworkCapabilities(n) ?: return@firstOrNull false
-            c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
-                c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ||
-                c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_USB)
+            c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                c.hasTransport(NetworkCapabilities.TRANSPORT_USB)
         }
     }
 
@@ -147,16 +188,26 @@ object HttpFactory {
 
 /**
  * Sockets on the network that holds the gateway, looked up at every connection: the network whose subnet holds it,
- * else (a gateway behind another router) any Wi-Fi, Ethernet or USB network. A private IPv4 gateway with neither fails
- * at once: it would otherwise go out over mobile data, with the password in it.
+ * else a VPN with a route to that subnet (the phone is away, the gateway is a Tailscale subnet router), else (a gateway
+ * behind another router) any Wi-Fi, Ethernet or USB network. A private IPv4 gateway with none of them fails at once: it
+ * would otherwise go out over mobile data, with the password in it. With [anyWay] none of this is needed: the certificate
+ * is checked before anything is sent.
  */
-class GatewaySocketFactory(private val context: Context, private val host: String) : SocketFactory() {
+class GatewaySocketFactory(
+    private val context: Context,
+    private val host: String,
+    private val anyWay: Boolean = false,
+) : SocketFactory() {
     private fun pick(): SocketFactory {
-        HttpFactory.networkFor(context, host)?.let { return HttpFactory.socketsOn(context, it) }
+        HttpFactory.networkFor(context, host)?.let { return HttpFactory.socketsOn(context, it, host, anyWay) }
         val ip = HttpFactory.ipv4(host)
         if (ip != null && HttpFactory.isPrivate(ip)) {
+            if (HttpFactory.vpnAddresses(context, host).isNotEmpty()) {
+                return LocalSocketFactory(null) { HttpFactory.vpnAddresses(context, host) }
+            }
             // not on-link: maybe behind the router of the phone's Wi-Fi; never over mobile data
-            HttpFactory.localNetwork(context)?.let { return HttpFactory.socketsOn(context, it) }
+            HttpFactory.localNetwork(context)?.let { return HttpFactory.socketsOn(context, it, host, anyWay) }
+            if (anyWay) return getDefault()
             throw ConnectException("No local network reaches $host")
         }
         return getDefault()
@@ -173,14 +224,14 @@ class GatewaySocketFactory(private val context: Context, private val host: Strin
 /**
  * [bound]'s sockets, or where they are refused, ones that must come out on one of [addresses]. While a VPN that apps may
  * not bypass is on (Tailscale), Android refuses to bind a socket to the Wi-Fi (EPERM), though the VPN itself leaves the
- * local network alone and an ordinary socket gets there.
+ * local network alone and an ordinary socket gets there. No addresses (null) means any will do.
  */
 internal class LocalSocketFactory(
-    private val bound: SocketFactory,
-    private val addresses: () -> Set<InetAddress>,
+    private val bound: SocketFactory?,
+    private val addresses: () -> Set<InetAddress>?,
 ) : SocketFactory() {
     override fun createSocket(): Socket = try {
-        bound.createSocket()
+        bound?.createSocket() ?: LocalSocket(addresses())
     } catch (e: SocketException) {
         LocalSocket(addresses())
     }
@@ -207,15 +258,18 @@ internal class LocalSocketFactory(
  * A socket closed right after it connects, before anything is sent, unless it left from one of [allowed]: a VPN that
  * takes all traffic, or mobile data, would otherwise get the password.
  */
-internal class LocalSocket(private val allowed: Set<InetAddress>) : Socket() {
+internal class LocalSocket(private val allowed: Set<InetAddress>?) : Socket() {
     override fun connect(endpoint: SocketAddress?, timeout: Int) {
         super.connect(endpoint, timeout)
-        if (localAddress !in allowed) {
+        if (allowed != null && localAddress !in allowed) {
             close()
-            throw ConnectException("No local network reaches $endpoint")
+            throw VpnInTheWayException("No local network reaches $endpoint")
         }
     }
 }
+
+/** A VPN on the phone takes the traffic to the gateway, and nothing proves that it ends there. */
+class VpnInTheWayException(message: String) : ConnectException(message)
 
 /** Trust on first use: the first certificate seen is kept (and reported once); any other is refused after it. */
 @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")

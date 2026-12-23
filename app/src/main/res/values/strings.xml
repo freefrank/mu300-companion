@@ -153,6 +153,7 @@
     <string name="err_cert_changed">The gateway\'s certificate changed. Trust the new one only if you reset or reinstalled the device.</string>
     <string name="err_tls">Secure connection failed: %1$s</string>
     <string name="err_unreachable">The gateway cannot be reached</string>
+    <string name="err_vpn">A VPN on this phone takes the connection to the gateway. Exclude this app in the VPN, or turn the VPN off once and sign in with \"Use HTTPS\"; after that it works with the VPN on</string>
     <string name="err_timeout">The gateway did not answer in time</string>
     <string name="err_busy">Busy: %1$s</string>
     <string name="err_refused">Refused: %1$s</string>
