@@ -66,6 +66,9 @@ An Android app and home-screen widget for the [mu300-linux](https://github.com/d
   later; "Forget certificate" in Settings resets that.
 * Requests to the gateway go out on the network whose address range holds it, looked up for every connection. A
   private gateway address with no such network fails at once instead of being tried over mobile data.
+* With a VPN on, plain HTTP goes through it only where the VPN has a route to the gateway's own subnet (a Tailscale subnet
+  router). A VPN that takes all traffic (Clash and the like) needs **Use HTTPS**: sign in once with the VPN off, and
+  from then on the known certificate is checked before the password is sent.
 * A refused login never deletes the saved password; only "Log out" does.
 
 ## Build

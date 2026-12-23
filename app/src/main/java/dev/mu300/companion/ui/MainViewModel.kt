@@ -24,6 +24,7 @@ import dev.mu300.companion.data.SimState
 import dev.mu300.companion.data.Status
 import dev.mu300.companion.data.TofuTrustManager
 import dev.mu300.companion.data.UbusClient
+import dev.mu300.companion.data.VpnInTheWayException
 import dev.mu300.companion.data.WifiBand
 import dev.mu300.companion.data.WifiChannels
 import dev.mu300.companion.data.WifiConfig
@@ -755,6 +756,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun describe(e: Throwable): String = when {
+        // OkHttp wraps it in a ConnectException of its own
+        generateSequence(e) { it.cause }.any { it is VpnInTheWayException } -> str(R.string.err_vpn)
         isCertChanged(e) -> str(R.string.err_cert_changed)
         e is ActionException && e.busy -> str(R.string.err_busy, e.message ?: "")
         e is ActionException -> str(R.string.err_refused, e.message ?: "")

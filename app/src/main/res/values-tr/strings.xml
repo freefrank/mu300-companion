@@ -146,6 +146,7 @@
     <string name="err_cert_changed">Ağ geçidinin sertifikası değişti. Yenisine yalnızca cihazı sıfırladıysanız veya yeniden kurduysanız güvenin.</string>
     <string name="err_tls">Güvenli bağlantı kurulamadı: %1$s</string>
     <string name="err_unreachable">Ağ geçidine ulaşılamıyor</string>
+    <string name="err_vpn">Bu telefondaki bir VPN, ağ geçidi bağlantısını üzerine alıyor. VPN\'de bu uygulamayı hariç tutun ya da VPN\'i bir kez kapatıp \"HTTPS kullan\" ile giriş yapın; sonrasında VPN açıkken de çalışır</string>
     <string name="err_timeout">Ağ geçidi zamanında yanıt vermedi</string>
     <string name="err_busy">Meşgul: %1$s</string>
     <string name="err_refused">Reddedildi: %1$s</string>
